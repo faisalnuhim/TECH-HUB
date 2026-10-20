@@ -1,6 +1,9 @@
 import express from "express";
 import mongoose from "mongoose";
 import userRoute from "./routes/userRoute.js";
+import productRoute from "./routes/productRoute.js";
+import { seedInitialproducts } from "./services/productService.js";
+
 
 
 
@@ -15,10 +18,13 @@ mongoose
   .then(() => console.log("Mongo connected!"))
   .catch((err) => console.log("Failed to connect!",err));
 
+// seed the products to database
+seedInitialproducts()
 
 
-
+// must write app.use when create new router
 app.use('/user', userRoute)
+app.use('/product', productRoute)
 
 app.listen(port, () => {
     console.log(`Server is running at: http://localhost:${port}`)
