@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import userRoute from "./routes/userRoute.js";
 import productRoute from "./routes/productRoute.js";
 import { seedInitialproducts } from "./services/productService.js";
+import cartRoute from "./routes/cartRoute.js";
 
 
 
@@ -25,6 +26,7 @@ seedInitialproducts()
 // must write app.use when create new router
 app.use('/user', userRoute)
 app.use('/product', productRoute)
+app.use('/cart', cartRoute)
 
 app.listen(port, () => {
     console.log(`Server is running at: http://localhost:${port}`)
