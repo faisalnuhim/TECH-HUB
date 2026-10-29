@@ -1,6 +1,7 @@
 import express, { request, response } from "express";
-import { addItemToCart, clearCart, deleteItemInCart, getActiveCartForUser, updateItemInCart } from "../services/cartService.js";
+import { addItemToCart, checkout, clearCart, deleteItemInCart, getActiveCartForUser, updateItemInCart } from "../services/cartService.js";
 import validateJWT from "../middlewares/validateJWT.js";
+import { Checker } from "typescript/unstable/sync";
 
 const router = express.Router();
 
@@ -22,7 +23,7 @@ router.post('/items', validateJWT, async (request, response) => {
 // عمليه ابديت للكارت
 router.put("/items", validateJWT, async (request, response) => {
     const userId = request.user._id;
-    const {productId, quantity} = request.body; 
+    const {productId, quantity} = request.body; // مطلوب تدخله كميه والايدي
     const res = await updateItemInCart({userId, productId, quantity})
     response.status(res.statusCode).send(res.data);
 })
@@ -41,6 +42,15 @@ router.delete("/items/:productId", validateJWT, async (request, response) => {
 router.delete("/", validateJWT, async (request, response) => {
     const userId = request.user._id;
     const res = await clearCart({userId});
+    response.status(res.statusCode).send(res.data);
+})
+
+
+//
+router.post("/checkout", validateJWT, async (request, response) => {
+    const userId = request.user._id;
+    const {address} = request.body;
+    const res = await checkout({userId, address});
     response.status(res.statusCode).send(res.data);
 })
 
