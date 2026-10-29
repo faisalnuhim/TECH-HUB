@@ -1,114 +1,164 @@
-import { cartModel } from "../models/cartModel.js";
+import { cartModel, type ICart, type ICartItem } from "../models/cartModel.js";
 import { productModel } from "../models/productModel.js";
 
-interface createCartForUser{
-    userId: string;
+interface createCartForUser {
+  userId: string;
 }
 
-const createCartForUser = async ({userId}: createCartForUser) => {
-    const cart = await cartModel.create({userId, totalAmount: 0})
-    await cart.save();
-    return cart;
+const createCartForUser = async ({ userId }: createCartForUser) => {
+  const cart = await cartModel.create({ userId, totalAmount: 0 });
+  await cart.save();
+  return cart;
+};
+
+interface getActiveCartForUser {
+  userId: string;
 }
 
-interface getActiveCartForUser{
-    userId: string;
+export const getActiveCartForUser = async ({ userId }: createCartForUser) => {
+  let cart = await cartModel.findOne({ userId, status: "active" });
+
+  if (!cart) {
+    cart = await createCartForUser({ userId });
+  }
+
+  return cart;
+};
+
+interface AddItemToCart {
+  productId: any;
+  quantity: number;
+  userId: string;
 }
 
-export const getActiveCartForUser = async ({userId}: createCartForUser) => {
-    let cart = await cartModel.findOne({userId, status: "active"})
+export const addItemToCart = async ({
+  productId,
+  quantity,
+  userId,
+}: AddItemToCart) => {
+  const cart = await getActiveCartForUser({ userId });
 
-    if(!cart){
-        cart = await createCartForUser({userId})
-    }
+  //Does the itme exist in the cart?
+  const existsInCart = cart.items.find(
+    (p) => p.product.toString() === productId,
+  );
 
-    return cart;
+  if (existsInCart) {
+    return { data: "Item already exists in cart!", statusCode: 400 };
+  }
+
+  // Fetch the product
+  const product = await productModel.findById(productId);
+
+  if (!product) {
+    return { data: "Product not found!", statusCode: 400 };
+  }
+
+  if (product.stock < quantity) {
+    return { data: "Low stock for item", statusCode: 400 };
+  }
+
+  cart.items.push({
+    product: productId,
+    unitPrice: product.price,
+    quantity: quantity,
+  });
+
+  //update the total amount for the cart
+  cart.totalAmount += product.price * quantity;
+
+  const updatedCart = await cart.save();
+
+  return { data: updatedCart, statusCode: 200 };
+};
+
+interface UpdateItemInCart {
+  productId: any;
+  quantity: number;
+  userId: string;
 }
 
-interface AddItemToCart{
-    productId: any;
-    quantity: number;
-    userId: string;
+export const updateItemInCart = async ({
+  productId,
+  quantity,
+  userId,
+}: UpdateItemInCart) => {
+  const cart = await getActiveCartForUser({ userId });
+  const existsInCart = cart.items.find(
+    (p) => p.product.toString() === productId,
+  );
+
+  if (!existsInCart) {
+    return { data: "Item not exist in cart", statusCode: 400 };
+  }
+
+  const product = await productModel.findById(productId);
+
+  if (!product) {
+    return { data: "Product not found!", statusCode: 400 };
+  }
+
+  if (product.stock < quantity) {
+    return { data: "Low stock for item", statusCode: 400 };
+  }
+
+  const otherCartItems = cart.items.filter(
+    (p) => p.product.toString() !== productId,
+  );
+
+  let total = calculateCartTotalItems({cartItems: otherCartItems})
+
+  existsInCart.quantity = quantity;
+  total += existsInCart.quantity * existsInCart.unitPrice;
+
+  cart.totalAmount = total;
+
+  const updatedCart = await cart.save();
+
+  return { data: updatedCart, statusCode: 200 };
+};
+
+interface DeleteItemInCart {
+  productId: any;
+  userId: string;
 }
 
+export const deleteItemInCart = async ({
+  userId,
+  productId,
+}: DeleteItemInCart) => {
+  const cart = await getActiveCartForUser({ userId });
+  const existsInCart = cart.items.find(
+    (p) => p.product.toString() === productId,
+  );
 
-export const addItemToCart = async ({productId, quantity, userId}: AddItemToCart) => {
-    const cart = await getActiveCartForUser({userId});
+  if (!existsInCart) {
+    return { data: "Item not exist in cart", statusCode: 400 };
+  }
 
-    //Does the itme exist in the cart?
-    const existsInCart = cart.items.find((p) => p.product.toString() === productId);
+  const otherCartItems = cart.items.filter(
+    (p) => p.product.toString() !== productId,
+  );
 
-    if(existsInCart){
-        return{data: "Item already exists in cart!", statusCode:400}
-    }
+  const total = calculateCartTotalItems({cartItems: otherCartItems})
 
-    // Fetch the product
-    const product = await productModel.findById(productId);
+  cart.items = otherCartItems;
+  cart.totalAmount = total;
 
-    if(!product){
-        return{data: "Product not found!", statusCode:400}
-    }
+  const updatedCart = await cart.save();
 
-    if(product.stock < quantity){
-        return{data: "Low stock for item", statusCode: 400};
-    }
+  return { data: updatedCart, statusCode: 200 };
+};
 
-    cart.items.push({
-        product: productId,
-        unitPrice: product.price,
-        quantity: quantity
-    })
+const calculateCartTotalItems = ({
+  cartItems,
+}: {
+  cartItems: ICartItem[];
+}) => {
+  const total = cartItems.reduce((sum, product) => {
+    sum += product.quantity * product.unitPrice;
+    return sum;
+  }, 0);
 
-    //update the total amount for the cart
-    cart.totalAmount += product.price * quantity;
-
-    const updatedCart = await cart.save();
-
-    return{data: updatedCart, statusCode: 200};
-}
-
-interface UpdateItemInCart{
-    productId: any;
-    quantity: number;
-    userId: string;
-}
-
-export const updateItemInCart = async ({productId, quantity, userId}: UpdateItemInCart) => {
-     const cart = await getActiveCartForUser({userId});
-     const existsInCart = cart.items.find((p) => p.product.toString() === productId);
-
-     if(!existsInCart){
-        return{data: "Item not exist in cart", statusCode: 400}
-     }
-
-     const product = await productModel.findById(productId);
-
-     if(!product){
-        return{data: "Product not found!", statusCode:400}
-    }
-
-     if(product.stock < quantity){
-        return{data: "Low stock for item", statusCode: 400};
-    }
-
-    
-     const otherCartItems = cart.items.filter((p) => p.product.toString() !== productId);
-
-     console.log(otherCartItems)
-
-     let total =  otherCartItems.reduce((sum, product) => {
-        sum += product.quantity * product.unitPrice;
-        return sum; 
-     }, 0)
-
-     existsInCart.quantity = quantity;
-     total += existsInCart.quantity * existsInCart.unitPrice;
-
-     cart.totalAmount = total;
-
-     const updatedCart = await cart.save();
-
-     return{data: updatedCart, statusCode: 200};
-     
-
-}
+  return total;
+};
