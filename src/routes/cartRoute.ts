@@ -1,5 +1,5 @@
 import express, { request, response } from "express";
-import { addItemToCart, deleteItemInCart, getActiveCartForUser, updateItemInCart } from "../services/cartService.js";
+import { addItemToCart, clearCart, deleteItemInCart, getActiveCartForUser, updateItemInCart } from "../services/cartService.js";
 import validateJWT from "../middlewares/validateJWT.js";
 
 const router = express.Router();
@@ -33,6 +33,14 @@ router.delete("/items/:productId", validateJWT, async (request, response) => {
     const userId = request.user._id;
     const {productId} = request.params;
     const res = await deleteItemInCart({userId, productId});
+    response.status(res.statusCode).send(res.data);
+})
+
+
+// عمليه حذف للكارت كامل
+router.delete("/", validateJWT, async (request, response) => {
+    const userId = request.user._id;
+    const res = await clearCart({userId});
     response.status(res.statusCode).send(res.data);
 })
 
