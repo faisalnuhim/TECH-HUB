@@ -1,3 +1,4 @@
+import dotenv from "dotenv";
 import express from "express";
 import mongoose from "mongoose";
 import userRoute from "./routes/userRoute.js";
@@ -6,16 +7,18 @@ import { seedInitialproducts } from "./services/productService.js";
 import cartRoute from "./routes/cartRoute.js";
 
 
-
+dotenv.config(); 
 
 const app = express();
 const port = 3001;
 
 app.use(express.json())
 
+console.log(process.env.DATABASE_URL)
+
 // to connect in localhost (mongodb)
 mongoose
-  .connect("mongodb://localhost:27017/eccomerce")
+  .connect(process.env.DATABASE_URL || '')
   .then(() => console.log("Mongo connected!"))
   .catch((err) => console.log("Failed to connect!",err));
 

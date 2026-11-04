@@ -49,5 +49,5 @@ export const login = async ({email, password}: loginParams) => {
 }
 
 const generateJWT = (data: any) => {
-    return jwt.sign(data, 'REDACTED', {expiresIn: '24h'})
+    return jwt.sign(data, process.env.JWT_SECRET || '');
 }
