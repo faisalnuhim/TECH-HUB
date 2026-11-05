@@ -1,7 +1,6 @@
 // اي شي له علاقه باليوزر بننشأها هنا 
 //like register and login
 
-import { findNextToken } from "typescript/unstable/ast";
 import { userModel } from "../models/userModel.js";
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken'; 
