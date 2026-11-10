@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/HomePage";
 import Navbar from "./components/Navbar";
+import RegisterPage from "./pages/RegisterPage";
 
 
 function App() {
@@ -9,8 +10,9 @@ function App() {
     <BrowserRouter>
       <Navbar />
       <Routes>
+        //هنا اهم شي لازم تسوي راةت للصفحه اللي انت سويتها عشان تقدر تشوفها 
         <Route path="/" element={<HomePage/>} />
-        
+        <Route path="/register" element={<RegisterPage/>} />
       </Routes>
     </BrowserRouter> 
   )
