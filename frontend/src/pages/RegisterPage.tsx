@@ -2,6 +2,7 @@ import { Box, Typography, TextField, Button } from "@mui/material";
 import Container from "@mui/material/Container";
 import { useRef, useState } from "react";
 import { BASE_URL } from "../constants/baseUrl";
+import { useAuth } from "../context/Auth/AutchContext";
 
 const RegisterPage = () => {
 
@@ -11,11 +12,20 @@ const RegisterPage = () => {
     const emailRef = useRef<HTMLInputElement>(null);
     const passwordRef = useRef<HTMLInputElement>(null);
 
+    const {login} = useAuth();
+    
+
     const onSubmit = async () => {
         const firstName = firstNameRef.current?.value;
         const lastName = lastNameRef.current?.value;
         const email = emailRef.current?.value;
         const password = passwordRef.current?.value;
+
+        // Validate the form data 
+        if(!firstName || !lastName || !email || !password){
+            setError("Check submitted data")
+            return;
+        }   
 
         console.log(firstName, lastName, email);
 
@@ -38,8 +48,14 @@ const RegisterPage = () => {
             return;
         }
 
-        const data = await response.json();
-        console.log(data);
+        const token = await response.json();
+
+        if(!token){
+            setError("Incorrect token")
+            return;
+        }
+
+        login(email, token)
     }
 
   return (
