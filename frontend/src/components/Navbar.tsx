@@ -12,8 +12,9 @@ import Avatar from "@mui/material/Avatar";
 import Tooltip from "@mui/material/Tooltip";
 import MenuItem from "@mui/material/MenuItem";
 import AdbIcon from "@mui/icons-material/Adb";
+import ShoppingCart from "@mui/icons-material/ShoppingCart";
 import { useAuth } from "../context/Auth/AutchContext";
-import { Button } from "@mui/material";
+import { Badge, Button } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 
 function Navbar() {
@@ -34,12 +35,16 @@ function Navbar() {
 
   const handleLogin = () => {
     navigate("/login");
-  }
+  };
 
   const handleLogout = () => {
     logout();
     navigate("/");
     handleCloseUserMenu();
+  };
+
+  const handleCart = () => {
+    navigate("/cart");
   }
 
   return (
@@ -78,7 +83,21 @@ function Navbar() {
               </Typography>
             </Box>
 
-            <Box sx={{ flexGrow: 0 }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "row",
+                flexGrow: 0,
+                gap: 4,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <IconButton aria-label="cart" onClick={handleCart}>
+                <Badge badgeContent={4} color="secondary">
+                  <ShoppingCart sx={{color: "white"}} />
+                </Badge>
+              </IconButton>
               {isAuthenticated ? (
                 <>
                   <Tooltip title="Open settings">
@@ -118,7 +137,13 @@ function Navbar() {
                   </Menu>
                 </>
               ) : (
-                <Button variant="contained" color="success" onClick={handleLogin}>Login</Button>
+                <Button
+                  variant="contained"
+                  color="success"
+                  onClick={handleLogin}
+                >
+                  Login
+                </Button>
               )}
             </Box>
           </Box>
