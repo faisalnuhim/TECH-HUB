@@ -1,22 +1,61 @@
-import { Box, Typography } from "@mui/material";
+import { Box, Button, ButtonGroup, Typography } from "@mui/material";
 import Container from "@mui/material/Container";
-import { useEffect, useState } from "react";
-import { BASE_URL } from "../constants/baseUrl";
-import { useAuth } from "../context/Auth/AutchContext";
 import { useCart } from "../context/Cart/CartContext";
 
 const CartPage = () => {
-    const {token} = useAuth();
-    const {cartItems, totalAmount} = useCart();
-    const [error, setError] = useState("");
+  const { cartItems, totalAmount } = useCart();
 
-  return(
-  <Container sx={{ mt: 2 }}>
-    <Typography variant="h4">My Cart</Typography>
-    {cartItems.map((item) => (
-        <Box>{item.title}</Box>
-    ))}
-  </Container>
+  return (
+    <Container fixed sx={{ mt: 2 }}>
+      <Typography variant="h4">My Cart</Typography>
+      <Box
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 4,
+        }}
+      >
+        {cartItems.map((item) => (
+          <Box
+            sx={{
+              display: "flex",
+              flexDirection: "row",
+              justifyContent: "space-between",
+              alignItems: "center",
+              border: 1,
+              borderColor: "#d2d2d2",
+              borderRadius: 5,
+              padding: 1,
+            }}
+          >
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 1,
+              }}
+            >
+              <img src={item.image} width={150} />
+              <Box>
+                <Typography variant="h6">{item.title}</Typography>
+                <Typography>
+                  {item.quantity} x {item.unitPrice} SAR
+                </Typography>
+                <Button>Remove Item</Button>
+              </Box>
+            </Box>
+            <ButtonGroup variant="contained" aria-label="Basic button group">
+              <Button>-</Button>
+              <Button>+</Button>
+            </ButtonGroup>
+          </Box>
+        ))}
+        <Box>
+          <Typography variant="h4">Total Amount: {totalAmount.toFixed(2)} SAR</Typography>
+        </Box>
+      </Box>
+    </Container>
   );
 };
 
