@@ -8,7 +8,7 @@ const router = express.Router();
 router.get('/' ,validateJWT , async (request,response) => { 
     try{
         const userId = request.user._id;
-        const cart = await getActiveCartForUser({userId})
+        const cart = await getActiveCartForUser({userId, populateProduct: true})
         response.status(200).send(cart);
     }
     catch(err){
