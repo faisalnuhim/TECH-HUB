@@ -18,14 +18,16 @@ interface GetActiveCartForUser {
   populateProduct?: boolean;
 }
 
-export const getActiveCartForUser = async ({ userId,
-  populateProduct
- }: GetActiveCartForUser) => {
+export const getActiveCartForUser = async ({
+  userId,
+  populateProduct,
+}: GetActiveCartForUser) => {
   let cart;
-  if(populateProduct){
-    cart = await cartModel.findOne({ userId, status: "active" }).populate("items.product");
-  }
-  else{
+  if (populateProduct) {
+    cart = await cartModel
+      .findOne({ userId, status: "active" })
+      .populate("items.product");
+  } else {
     cart = await cartModel.findOne({ userId, status: "active" });
   }
 
@@ -36,20 +38,23 @@ export const getActiveCartForUser = async ({ userId,
   return cart;
 };
 
-interface ClearCart{
+interface ClearCart {
   userId: string;
 }
 
-export const clearCart = async ({userId}: ClearCart) => {
-  const cart = await getActiveCartForUser({userId})
+export const clearCart = async ({ userId }: ClearCart) => {
+  const cart = await getActiveCartForUser({ userId });
 
-  cart.items = []
-  cart.totalAmount = 0
+  cart.items = [];
+  cart.totalAmount = 0;
 
-  const updatedCart = await cart.save()
+  const updatedCart = await cart.save();
 
-  return {data: updatedCart, statusCode: 200}
-}
+  return {
+    data: await getActiveCartForUser({ userId, populateProduct: true }),
+    statusCode: 200,
+  };
+};
 
 interface AddItemToCart {
   productId: any;
@@ -95,7 +100,10 @@ export const addItemToCart = async ({
 
   await cart.save();
 
-  return { data:await getActiveCartForUser({userId, populateProduct: true}), statusCode: 200 };
+  return {
+    data: await getActiveCartForUser({ userId, populateProduct: true }),
+    statusCode: 200,
+  };
 };
 
 interface UpdateItemInCart {
@@ -132,7 +140,7 @@ export const updateItemInCart = async ({
     (p) => p.product.toString() !== productId,
   );
 
-  let total = calculateCartTotalItems({cartItems: otherCartItems})
+  let total = calculateCartTotalItems({ cartItems: otherCartItems });
 
   existsInCart.quantity = quantity;
   total += existsInCart.quantity * existsInCart.unitPrice;
@@ -141,7 +149,10 @@ export const updateItemInCart = async ({
 
   await cart.save();
 
-  return { data: await getActiveCartForUser({userId, populateProduct: true}), statusCode: 200 };
+  return {
+    data: await getActiveCartForUser({ userId, populateProduct: true }),
+    statusCode: 200,
+  };
 };
 
 interface DeleteItemInCart {
@@ -166,21 +177,20 @@ export const deleteItemInCart = async ({
     (p) => p.product.toString() !== productId,
   );
 
-  const total = calculateCartTotalItems({cartItems: otherCartItems})
+  const total = calculateCartTotalItems({ cartItems: otherCartItems });
 
   cart.items = otherCartItems;
   cart.totalAmount = total;
 
   await cart.save();
 
-  return { data: await getActiveCartForUser({userId, populateProduct: true}), statusCode: 200 };
+  return {
+    data: await getActiveCartForUser({ userId, populateProduct: true }),
+    statusCode: 200,
+  };
 };
 
-const calculateCartTotalItems = ({
-  cartItems,
-}: {
-  cartItems: ICartItem[];
-}) => {
+const calculateCartTotalItems = ({ cartItems }: { cartItems: ICartItem[] }) => {
   const total = cartItems.reduce((sum, product) => {
     sum += product.quantity * product.unitPrice;
     return sum;
@@ -189,37 +199,36 @@ const calculateCartTotalItems = ({
   return total;
 };
 
-
 interface Checkout {
   userId: string;
   address: string;
 }
 
-export const checkout = async ({userId, address}: Checkout) => {
-  if(!address){ 
-  return{data: "Please add the address", statusCode: 400};
+export const checkout = async ({ userId, address }: Checkout) => {
+  if (!address) {
+    return { data: "Please add the address", statusCode: 400 };
   }
 
-  const cart = await getActiveCartForUser({userId});
+  const cart = await getActiveCartForUser({ userId });
 
-  const orderItems: IOrderItem [] = []
+  const orderItems: IOrderItem[] = [];
 
   // Loop cartItems and create orderItems
-  for(const item of cart.items){
-    const product = await productModel.findById(item.product)
+  for (const item of cart.items) {
+    const product = await productModel.findById(item.product);
 
-    if(!product){
-      return{data: "Product note found", statusCode: 400}
+    if (!product) {
+      return { data: "Product note found", statusCode: 400 };
     }
 
     const orderItem: IOrderItem = {
       productTitle: product.title,
       productImage: product.image,
       quantity: item.quantity,
-      unitPrice: item.unitPrice
-    }
+      unitPrice: item.unitPrice,
+    };
 
-    orderItems.push(orderItem)
+    orderItems.push(orderItem);
   }
 
   const order = await orderModel.create({
@@ -227,7 +236,7 @@ export const checkout = async ({userId, address}: Checkout) => {
     total: cart.totalAmount,
     address,
     userId,
-  })
+  });
 
   await order.save();
 
@@ -235,5 +244,5 @@ export const checkout = async ({userId, address}: Checkout) => {
   cart.status = "completed";
   await cart.save();
 
-  return{data: order, statusCode: 200};
-}
+  return { data: order, statusCode: 200 };
+};
