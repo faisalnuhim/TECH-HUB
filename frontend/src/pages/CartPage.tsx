@@ -3,13 +3,17 @@ import Container from "@mui/material/Container";
 import { useCart } from "../context/Cart/CartContext";
 
 const CartPage = () => {
-  const { cartItems, totalAmount, updateItemInCart } = useCart();
+  const { cartItems, totalAmount, updateItemInCart, removeItemFromCart } = useCart();
 
   const handleQuantity = (productId: string, quantity: number) => {
     if(quantity <= 0){
       return;
     }
     updateItemInCart(productId, quantity)
+  }
+
+  const handleRemoveItem = (productId: string) => {
+    removeItemFromCart(productId);
   }
 
   return (
