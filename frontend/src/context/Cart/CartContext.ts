@@ -8,6 +8,8 @@ interface CartContextType {
     updateItemInCart: (productId: string, quantity: number) => void;
     removeItemFromCart: (productId: string) => void;
     clearCart: () => void
+    // تفضّي السلة في الواجهة بس، بدون ما تكلم السيرفر
+    resetCart: () => void;
 }
 
 export const CartContext = createContext<CartContextType>({
@@ -17,6 +19,7 @@ export const CartContext = createContext<CartContextType>({
     updateItemInCart: () => {},
     removeItemFromCart: () => {},
     clearCart: () => {},
+    resetCart: () => {},
     
 });
 

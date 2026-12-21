@@ -20,7 +20,7 @@ const OrderSuccessPage = () => {
         gap: 2,
       }}
     >
-      <CheckCircleOutlined sx={{ color: "green", fontSize: '80pxs' }} />
+      <CheckCircleOutlined sx={{ color: "green", fontSize: '80px' }} />
       <Typography variant="h4">Thanks for you order.</Typography>
       <Typography>we started processing it, and we will get back to you soon</Typography>
       <Button variant = "contained" onClick={handleHome}>Go To Home</Button>

@@ -21,7 +21,7 @@ export interface ICart extends Document {
 
 const cartItemSchema = new Schema<ICartItem>({
     product: {type: Schema.Types.ObjectId, ref: "product", required: true},
-    quantity: {type: Number, reuired: true, default: 1},
+    quantity: {type: Number, required: true, default: 1},
     unitPrice: {type: Number, required: true}
 })
 

@@ -1,42 +1,48 @@
-// this file for Navbar
+// Navbar زجاجي ثابت فوق (مستوحى من Navigation Menus في 21st.dev)
 
 import * as React from "react";
 import AppBar from "@mui/material/AppBar";
-import Box from "@mui/material/Box";
-import Toolbar from "@mui/material/Toolbar";
-import IconButton from "@mui/material/IconButton";
-import Typography from "@mui/material/Typography";
-import Menu from "@mui/material/Menu";
-import Container from "@mui/material/Container";
 import Avatar from "@mui/material/Avatar";
-import Tooltip from "@mui/material/Tooltip";
+import Badge from "@mui/material/Badge";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Container from "@mui/material/Container";
+import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
-import AdbIcon from "@mui/icons-material/Adb";
-import ShoppingCart from "@mui/icons-material/ShoppingCart";
-import { useAuth } from "../context/Auth/AutchContext";
-import { Badge, Button } from "@mui/material";
+import Toolbar from "@mui/material/Toolbar";
+import Tooltip from "@mui/material/Tooltip";
+import Typography from "@mui/material/Typography";
+import { alpha } from "@mui/material/styles";
+import Bolt from "@mui/icons-material/Bolt";
+import DarkMode from "@mui/icons-material/DarkModeOutlined";
+import LightMode from "@mui/icons-material/LightModeOutlined";
+import Logout from "@mui/icons-material/Logout";
+import ReceiptLong from "@mui/icons-material/ReceiptLongOutlined";
+import ShoppingBag from "@mui/icons-material/ShoppingBagOutlined";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/Auth/AutchContext";
 import { useCart } from "../context/Cart/CartContext";
+import { useColorMode } from "../context/ColorMode/ColorModeProvider";
+import ShimmerButton from "./ui/ShimmerButton";
 
 function Navbar() {
   const { username, isAuthenticated, logout } = useAuth();
   const { cartItems } = useCart();
+  const { mode, toggleMode } = useColorMode();
   const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(
     null,
   );
-
   const navigate = useNavigate();
 
-  const handleOpenUserMenu = (event: React.MouseEvent<HTMLElement>) => {
-    setAnchorElUser(event.currentTarget);
-  };
+  const handleCloseUserMenu = () => setAnchorElUser(null);
 
-  const handleCloseUserMenu = () => {
-    setAnchorElUser(null);
-  };
-
-  const handleLogin = () => {
-    navigate("/login");
+  const handleMyOrders = () => {
+    navigate("/my-orders");
+    handleCloseUserMenu();
   };
 
   const handleLogout = () => {
@@ -45,116 +51,154 @@ function Navbar() {
     handleCloseUserMenu();
   };
 
-  const handleCart = () => {
-    navigate("/cart");
-  };
-
   return (
-    <AppBar position="static">
-      <Container maxWidth="xl">
-        <Toolbar disableGutters>
+    <AppBar
+      position="sticky"
+      elevation={0}
+      sx={(theme) => ({
+        bgcolor: alpha(theme.palette.background.default, 0.7),
+        backdropFilter: "saturate(180%) blur(16px)",
+        borderBottom: 1,
+        borderColor: "divider",
+        color: "text.primary",
+      })}
+    >
+      <Container maxWidth="lg">
+        <Toolbar disableGutters sx={{ minHeight: 72, gap: 2 }}>
+          {/* اللوقو */}
           <Box
+            component="button"
+            onClick={() => navigate("/")}
             sx={{
               display: "flex",
-              flexDirection: "row",
-              justifyContent: "space-between",
               alignItems: "center",
-              width: "100%",
+              gap: 1,
+              border: 0,
+              bgcolor: "transparent",
+              color: "inherit",
+              cursor: "pointer",
+              p: 0,
+              font: "inherit",
             }}
           >
-            <Button
-              variant="text"
-              sx={{ color: "#ffff" }}
-              onClick={() => navigate("/")}
-            >
-              <Box
-                sx={{
-                  display: "flex",
-                  flexDirection: "row",
-                  alignItems: "center",
-                }}
-              >
-                <AdbIcon sx={{ display: "flex", mr: 1 }} />
-                <Typography
-                  variant="h6"
-                  noWrap
-                  component="a"
-                  sx={{
-                    mr: 2,
-                    display: { xs: "none", md: "flex" },
-                    fontFamily: "monospace",
-                    fontWeight: 700,
-                  }}
-                >
-                  Tech Hub
-                </Typography>
-              </Box>
-            </Button>
-
             <Box
               sx={{
-                display: "flex",
-                flexDirection: "row",
-                flexGrow: 0,
-                gap: 4,
-                alignItems: "center",
-                justifyContent: "center",
+                width: 34,
+                height: 34,
+                borderRadius: 2.5,
+                display: "grid",
+                placeItems: "center",
+                color: "#fff",
+                background: "linear-gradient(135deg, #2563eb, #7c3aed)",
               }}
             >
-              <IconButton aria-label="cart" onClick={handleCart}>
-                <Badge badgeContent={cartItems.length} color="secondary">
-                  <ShoppingCart sx={{ color: "white" }} />
-                </Badge>
-              </IconButton>
-              {isAuthenticated ? (
-                <>
-                  <Tooltip title="Open settings">
-                    <IconButton onClick={handleOpenUserMenu} sx={{ p: 0 }}>
-                      <Avatar
-                        alt={username || ""}
-                        src="/static/images/avatar/2.jpg"
-                      />
-                    </IconButton>
-                  </Tooltip>
-                  <Menu
-                    sx={{ mt: "45px" }}
-                    id="menu-appbar"
-                    anchorEl={anchorElUser}
-                    anchorOrigin={{
-                      vertical: "top",
-                      horizontal: "right",
-                    }}
-                    keepMounted
-                    transformOrigin={{
-                      vertical: "top",
-                      horizontal: "right",
-                    }}
-                    open={Boolean(anchorElUser)}
-                    onClose={handleCloseUserMenu}
-                  >
-                    <MenuItem onClick={handleCloseUserMenu}>
-                      <Typography sx={{ textAlign: "center" }}>
-                        My Orders
-                      </Typography>
-                    </MenuItem>
-                    <MenuItem onClick={handleLogout}>
-                      <Typography sx={{ textAlign: "center" }}>
-                        Logout
-                      </Typography>
-                    </MenuItem>
-                  </Menu>
-                </>
-              ) : (
-                <Button
-                  variant="contained"
-                  color="success"
-                  onClick={handleLogin}
-                >
-                  Login
-                </Button>
-              )}
+              <Bolt fontSize="small" />
             </Box>
+            <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              Tech Hub
+            </Typography>
           </Box>
+
+          <Box sx={{ flexGrow: 1 }} />
+
+          <Tooltip title={mode === "light" ? "Dark mode" : "Light mode"}>
+            <IconButton aria-label="Toggle color mode" onClick={toggleMode}>
+              {mode === "light" ? <DarkMode /> : <LightMode />}
+            </IconButton>
+          </Tooltip>
+
+          <Tooltip title="Cart">
+            <IconButton aria-label="cart" onClick={() => navigate("/cart")}>
+              <Badge badgeContent={cartItems.length} color="secondary">
+                {/* هزّة صغيرة كل ما يتغير عدد المنتجات */}
+                <motion.span
+                  key={cartItems.length}
+                  initial={{ scale: 1 }}
+                  animate={{ scale: [1, 1.25, 1] }}
+                  transition={{ duration: 0.35 }}
+                  style={{ display: "flex" }}
+                >
+                  <ShoppingBag />
+                </motion.span>
+              </Badge>
+            </IconButton>
+          </Tooltip>
+
+          {isAuthenticated ? (
+            <>
+              <Tooltip title="Account">
+                <IconButton
+                  onClick={(e) => setAnchorElUser(e.currentTarget)}
+                  sx={{ p: 0.5 }}
+                >
+                  <Avatar
+                    alt={username || ""}
+                    sx={{
+                      width: 36,
+                      height: 36,
+                      fontSize: 15,
+                      fontWeight: 600,
+                      color: "#fff",
+                      background: "linear-gradient(135deg, #2563eb, #7c3aed)",
+                    }}
+                  >
+                    {username?.[0]?.toUpperCase()}
+                  </Avatar>
+                </IconButton>
+              </Tooltip>
+              <Menu
+                anchorEl={anchorElUser}
+                anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+                transformOrigin={{ vertical: "top", horizontal: "right" }}
+                open={Boolean(anchorElUser)}
+                onClose={handleCloseUserMenu}
+                slotProps={{
+                  paper: {
+                    sx: {
+                      mt: 1,
+                      minWidth: 200,
+                      borderRadius: 3,
+                      border: 1,
+                      borderColor: "divider",
+                    },
+                  },
+                }}
+              >
+                <Box sx={{ px: 2, py: 1 }}>
+                  <Typography variant="caption" color="text.secondary">
+                    Signed in as
+                  </Typography>
+                  <Typography sx={{ fontWeight: 600 }}>{username}</Typography>
+                </Box>
+                <Divider />
+                <MenuItem onClick={handleMyOrders}>
+                  <ListItemIcon>
+                    <ReceiptLong fontSize="small" />
+                  </ListItemIcon>
+                  My Orders
+                </MenuItem>
+                <MenuItem onClick={handleLogout}>
+                  <ListItemIcon>
+                    <Logout fontSize="small" />
+                  </ListItemIcon>
+                  Logout
+                </MenuItem>
+              </Menu>
+            </>
+          ) : (
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <Button
+                color="inherit"
+                onClick={() => navigate("/register")}
+                sx={{ display: { xs: "none", sm: "inline-flex" } }}
+              >
+                Sign up
+              </Button>
+              <ShimmerButton onClick={() => navigate("/login")}>
+                Login
+              </ShimmerButton>
+            </Box>
+          )}
         </Toolbar>
       </Container>
     </AppBar>

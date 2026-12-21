@@ -1,0 +1,54 @@
+import { createTheme, type PaletteMode } from "@mui/material";
+
+export const getTheme = (mode: PaletteMode) =>
+  createTheme({
+    palette: {
+      mode,
+      primary: { main: mode === "light" ? "#111111" : "#ffffff" },
+      secondary: { main: "#2563eb" },
+      background: {
+        default: mode === "light" ? "#fafafa" : "#0a0a0a",
+        paper: mode === "light" ? "#ffffff" : "#141414",
+      },
+      text: {
+        primary: mode === "light" ? "#111111" : "#ededed",
+        secondary: mode === "light" ? "#6b7280" : "#a1a1aa",
+      },
+      divider: mode === "light" ? "#e5e7eb" : "#27272a",
+    },
+    typography: {
+      fontFamily:
+        '"Inter Variable", "IBM Plex Sans Arabic", system-ui, sans-serif',
+      h1: { fontWeight: 700, letterSpacing: "-0.03em" },
+      h2: { fontWeight: 700, letterSpacing: "-0.02em" },
+      h4: { fontWeight: 600, letterSpacing: "-0.01em" },
+      h5: { fontWeight: 600 },
+      h6: { fontWeight: 600 },
+      button: { textTransform: "none", fontWeight: 600 },
+    },
+    shape: { borderRadius: 12 },
+    components: {
+      MuiButton: {
+        defaultProps: { disableElevation: true },
+        styleOverrides: {
+          root: { borderRadius: 999, paddingInline: 20, paddingBlock: 10 },
+        },
+      },
+      MuiCard: {
+        defaultProps: { elevation: 0 },
+        styleOverrides: {
+          root: ({ theme }) => ({
+            border: `1px solid ${theme.palette.divider}`,
+            borderRadius: 16,
+            transition: "box-shadow 250ms ease, transform 250ms ease",
+          }),
+        },
+      },
+      MuiTextField: {
+        defaultProps: { variant: "outlined", fullWidth: true },
+      },
+      MuiOutlinedInput: {
+        styleOverrides: { root: { borderRadius: 12 } },
+      },
+    },
+  });

@@ -22,7 +22,7 @@ const validateJWT = (req: ExtendRequest, res: Response, next: NextFunction) => {
         return;
     }
 
-    jwt.verify(token, process.env.JWT_SECRET || '', async (err, payload) => {
+    jwt.verify(token, process.env.JWT_SECRET!, async (err, payload) => {
         if(err){
             res.status(403).send("Invalid token")
             return;
@@ -40,9 +40,17 @@ const validateJWT = (req: ExtendRequest, res: Response, next: NextFunction) => {
         };
 
         //Fetch user from database based on the payload
-        const user = await userModel.findOne({email: userPayload.email})
-        req.user = user;
-        next();
+         try {
+            const user = await userModel.findOne({ email: userPayload.email });
+            if (!user) {
+                res.status(403).send("User not found");
+                return;
+            }
+            req.user = user;
+            next();
+        } catch {
+            res.status(500).send("Something went wrong");
+        }
     })
 } 
 

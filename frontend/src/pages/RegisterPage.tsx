@@ -1,89 +1,128 @@
-import { Box, Typography, TextField, Button } from "@mui/material";
-import Container from "@mui/material/Container";
-import { useRef, useState } from "react";
+import { Alert, Box, Link, TextField, Typography } from "@mui/material";
+import PersonAddOutlined from "@mui/icons-material/PersonAddOutlined";
+import { useRef, useState, type FormEvent } from "react";
 import { BASE_URL } from "../constants/baseUrl";
 import { useAuth } from "../context/Auth/AutchContext";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
+import AuthShell from "../components/ui/AuthShell";
+import PasswordField from "../components/ui/PasswordField";
+import ShimmerButton from "../components/ui/ShimmerButton";
 
 const RegisterPage = () => {
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const firstNameRef = useRef<HTMLInputElement>(null);
+  const lastNameRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
-    const [error, setError] = useState(""); 
-    const firstNameRef = useRef<HTMLInputElement>(null);
-    const lastNameRef = useRef<HTMLInputElement>(null);
-    const emailRef = useRef<HTMLInputElement>(null);
-    const passwordRef = useRef<HTMLInputElement>(null);
+  const navigate = useNavigate();
 
-    const navigate = useNavigate();
+  const { login } = useAuth();
 
-    const {login} = useAuth();
-    
+  const onSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    const firstName = firstNameRef.current?.value;
+    const lastName = lastNameRef.current?.value;
+    const email = emailRef.current?.value;
+    const password = passwordRef.current?.value;
 
-    const onSubmit = async () => {
-        const firstName = firstNameRef.current?.value;
-        const lastName = lastNameRef.current?.value;
-        const email = emailRef.current?.value;
-        const password = passwordRef.current?.value;
-
-        // Validate the form data 
-        if(!firstName || !lastName || !email || !password){
-            setError("Check submitted data")
-            return;
-        }   
-
-        console.log(firstName, lastName, email);
-
-        //Make the call to API to create the user.
-        const response = await fetch(`${BASE_URL}/user/register`, {
-            method: "POST",
-            headers: {
-                "Content-Type" : "application/json"
-            },
-            body: JSON.stringify({
-                firstName,
-                lastName,
-                email,
-                password
-            })
-        });
-
-        if(!response.ok){
-            setError("Unable to register user, please try different credentials!")
-            return;
-        }
-
-        const token = await response.json();
-
-        if(!token){
-            setError("Incorrect token")
-            return;
-        }
-
-        login(email, token)
-        navigate("/");
+    // Validate the form data
+    if (!firstName || !lastName || !email || !password) {
+      setError("Check submitted data");
+      return;
     }
 
+    setError("");
+    setLoading(true);
+    try {
+      const response = await fetch(`${BASE_URL}/user/register`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          password,
+        }),
+      });
+
+      if (!response.ok) {
+        setError("Unable to register user, please try different credentials!");
+        return;
+      }
+
+      // نأخذ التوكن بس، لأن الاسم عندنا من الفورم (firstName فوق)
+      const { token } = await response.json();
+
+      if (!token) {
+        setError("Incorrect token");
+        return;
+      }
+
+      login(firstName, token);
+      navigate("/");
+    } catch {
+      setError("Network error, please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <Container>
+    <AuthShell
+      icon={<PersonAddOutlined />}
+      title="Create your account"
+      subtitle="Join Tech Hub and start shopping"
+    >
       <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "center",
-          alignItems: "center",
-          mt: 4,
-        }}
+        component="form"
+        onSubmit={onSubmit}
+        noValidate
+        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
-        <Typography variant="h5">Register new Account</Typography>
-        <Box sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 2, border: 1, borderColor: "#f5f5f5", p: 2 }}>
-          <TextField inputRef={firstNameRef} label="Fisrt Name" name="fisrt Name" />
-          <TextField inputRef={lastNameRef} label="Last Name" name="last Name" />
-          <TextField inputRef={emailRef} label="Email" name="email" />
-          <TextField inputRef={passwordRef} type="password" label="Password" name="password" />
-          <Button onClick={onSubmit} variant="contained">Register</Button>
-          {error && <Typography sx={{color: "red"}}>{error}</Typography>}
+        <Box sx={{ display: "flex", gap: 2 }}>
+          <TextField
+            inputRef={firstNameRef}
+            label="First name"
+            name="firstName"
+            autoComplete="given-name"
+            autoFocus
+          />
+          <TextField
+            inputRef={lastNameRef}
+            label="Last name"
+            name="lastName"
+            autoComplete="family-name"
+          />
         </Box>
+        <TextField
+          inputRef={emailRef}
+          label="Email"
+          name="email"
+          type="email"
+          autoComplete="email"
+        />
+        <PasswordField
+          inputRef={passwordRef}
+          label="Password"
+          name="password"
+          autoComplete="new-password"
+        />
+        {error && <Alert severity="error">{error}</Alert>}
+        <ShimmerButton type="submit" size="large" disabled={loading}>
+          {loading ? "Creating account…" : "Create account"}
+        </ShimmerButton>
+        <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+          Already have an account?{" "}
+          <Link component={RouterLink} to="/login" underline="hover" sx={{ fontWeight: 600 }}>
+            Login
+          </Link>
+        </Typography>
       </Box>
-    </Container>
+    </AuthShell>
   );
 };
 

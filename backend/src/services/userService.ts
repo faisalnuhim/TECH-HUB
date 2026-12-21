@@ -1,52 +1,171 @@
-// اي شي له علاقه باليوزر بننشأها هنا 
+// اي شي له علاقه باليوزر بننشأها هنا
 //like register and login
 
 import { userModel } from "../models/userModel.js";
-import bcrypt from 'bcrypt';
-import jwt from 'jsonwebtoken'; 
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
+import { orderModel } from "../models/orderModle.js";
+import crypto from "crypto";
+import { sendEmail } from "../utils/sendEmail.js";
 
-
-interface RegisterParams{
-    firstName: string;
-    lastName: string;
-    email: string;
-    password: string;
+interface RegisterParams {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
 }
-export const register = async ({firstName, lastName, email, password}: RegisterParams) => {
+export const register = async ({
+  firstName,
+  lastName,
+  email,
+  password,
+}: RegisterParams) => {
+  // check if user is aleardy exist in database, use await when call data from backend like email.
+  const findUser = await userModel.findOne({ email });
 
-    // check if user is aleardy exist in database, use await when call data from backend like email.
-    const findUser = await userModel.findOne({email})
-    
-    if(findUser){
-        return{data: "user is already exsits!", statusCode: 400}
-    }
+  if (findUser) {
+    return { data: "user is already exsits!", statusCode: 400 };
+  }
 
-    const hashPassword = await bcrypt.hash(password, 10)
-    const newUser = new userModel({email, password: hashPassword, firstName, lastName})
-    await newUser.save()
+  const hashPassword = await bcrypt.hash(password, 10);
+  const newUser = new userModel({
+    email,
+    password: hashPassword,
+    firstName,
+    lastName,
+  });
+  await newUser.save();
 
-    return {data: generateJWT({firstName, lastName, email}), statusCode: 200};
+  // نرجع التوكن والاسم مع بعض عشان الفرونت يعرض الاسم
+  return {
+    data: { token: generateJWT({ firstName, lastName, email }), firstName },
+    statusCode: 200,
+  };
+};
+
+interface loginParams {
+  email: string;
+  password: string;
+}
+export const login = async ({ email, password }: loginParams) => {
+  const findUser = await userModel.findOne({ email });
+
+  if (!findUser) {
+    return { data: "Incorrect email or password!", statusCode: 400 };
+  }
+
+  const passoerdMatch = await bcrypt.compare(password, findUser.password);
+  if (passoerdMatch) {
+    // بدل ما نرجع التوكن لحاله، نرجع object فيه التوكن + الاسم الأول
+    return {
+      data: {
+        token: generateJWT({
+          email,
+          firstName: findUser.firstName,
+          lastName: findUser.lastName,
+        }),
+        firstName: findUser.firstName,
+      },
+      statusCode: 200,
+    };
+  }
+
+  return { data: "Incorrect email or password!", statusCode: 400 };
+};
+
+interface GetMyOrdersParams {
+  userId: string;
 }
 
-interface loginParams{
-    email: string;
-    password: string;
-}
-export const login = async ({email, password}: loginParams) => {
-    const findUser = await userModel.findOne({email})
-
-     if(!findUser){
-        return{data: "Incorrect email or password!", statusCode: 400}
-    }
-
-    const passoerdMatch =await bcrypt.compare(password, findUser.password);
-    if(passoerdMatch){
-        return {data: generateJWT({email, firstName: findUser.firstName, lastName: findUser.lastName}), statusCode: 200};
-    }
-
-    return{data: "Incorrect email or password!", statusCode: 400}
-}
+export const getMyOrders = async ({ userId }: GetMyOrdersParams) => {
+  try {
+    return { data: await orderModel.find({ userId }), statusCode: 200 };
+  } catch (err) {
+    throw err;
+  }
+};
 
 const generateJWT = (data: any) => {
-    return jwt.sign(data, process.env.JWT_SECRET || '');
-}
+  return jwt.sign(data, process.env.JWT_SECRET!, { expiresIn: "7d" });
+};
+
+// ===== 1) طلب استعادة كلمة المرور =====
+export const forgotPassword = async ({ email }: { email: string }) => {
+  const user = await userModel.findOne({ email });
+
+  // نرجع نفس الرسالة سواء الإيميل موجود أو لا،
+  // عشان محد يقدر يعرف إذا الإيميل مسجل عندنا أو لا
+  const message = "If this email exists, a reset link has been sent";
+  // إذا الإيميل مو مسجل نرجع خطأ واضح (404 = غير موجود)
+  if (!user) {
+    return {
+      data: { message: "This email is not registered" },
+      statusCode: 404,
+    };
+  }
+
+  // نسوي كود عشوائي طويل (هذا اللي يروح في الرابط)
+  const resetToken = crypto.randomBytes(32).toString("hex");
+
+  // نحفظ نسخة مشفّرة منه في قاعدة البيانات (لو أحد سرق الداتابيس ما يقدر يستخدمه)
+  user.resetPasswordToken = crypto
+    .createHash("sha256")
+    .update(resetToken)
+    .digest("hex");
+  // الكود صالح 15 دقيقة بس
+  user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+  await user.save();
+
+  // الرابط يفتح صفحة في الفرونت ومعه الكود
+  const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
+
+  await sendEmail({
+    to: user.email,
+    subject: "Reset your password",
+    html: `<p>Hi ${user.firstName},</p>
+           <p>Click the link below to reset your password (valid for 15 minutes):</p>
+           <a href="${resetUrl}">${resetUrl}</a>`,
+  });
+
+  return { data: { message }, statusCode: 200 };
+};
+
+// ===== 2) تعيين كلمة مرور جديدة =====
+export const resetPassword = async ({
+  token,
+  password,
+}: {
+  token: string;
+  password: string;
+}) => {
+  if (!password || password.length < 6) {
+    return {
+      data: { message: "Password must be at least 6 characters" },
+      statusCode: 400,
+    };
+  }
+
+  // نشفّر الكود اللي جانا بنفس الطريقة عشان نقارنه باللي في الداتابيس
+  const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
+
+  // ندور يوزر عنده نفس الكود، والكود ما انتهى وقته ($gt = أكبر من الحين)
+  const user = await userModel.findOne({
+    resetPasswordToken: hashedToken,
+    resetPasswordExpires: { $gt: new Date() },
+  });
+
+  if (!user) {
+    return { data: { message: "Invalid or expired link" }, statusCode: 400 };
+  }
+
+  // نشفّر الباسورد الجديد ونمسح الكود عشان ما ينستخدم مرة ثانية
+  user.password = await bcrypt.hash(password, 10);
+  user.resetPasswordToken = undefined;
+  user.resetPasswordExpires = undefined;
+  await user.save();
+
+  return {
+    data: { message: "Password has been reset successfully" },
+    statusCode: 200,
+  };
+};

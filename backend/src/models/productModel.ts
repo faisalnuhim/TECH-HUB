@@ -10,10 +10,10 @@ export interface IProduct extends Document {
 
 
 const productSchema = new Schema<IProduct>({
-    title: {type: String, reuired: true},
-    image: {type: String, reuired: true},
-    price: {type: Number, reuired: true},
-    stock: {type: Number, reuired: true, default: 0}
+    title: {type: String, required: true},
+    image: {type: String, required: true},
+    price: {type: Number, required: true, min: 0},
+    stock: {type: Number, required: true, default: 0, min: 0}
 })
 
 export const productModel = mongoose.model<IProduct>('product', productSchema);

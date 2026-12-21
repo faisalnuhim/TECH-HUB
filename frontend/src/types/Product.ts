@@ -1,6 +1,6 @@
 export interface Product {
     _id: string;
     title: string;
-    price: string;
+    price: number;
     image: string;
 }

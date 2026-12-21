@@ -11,7 +11,10 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // إذا ما فيه توكن (يعني سوّى تسجيل خروج) نفضي السلة ونوقف
     if (!token) {
+      setCartItems([]);
+      setTotalAmount(0);
       return;
     }
 
@@ -76,13 +79,15 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
         setError("Failed to parse cart data");
       }
 
+      // نجيب unitPrice من عنصر السلة نفسه، مو من product
+      // (المنتج ما فيه unitPrice، اسمها هناك price، وعشان كذا كان يطلع undefined)
       const cartItemsMapped = cart.items.map(
-        ({ product, quantity }: { product: any; quantity: number }) => ({
+        ({ product, quantity, unitPrice }: { product: any; quantity: number; unitPrice: number }) => ({
           productId: product._id,
           title: product.title,
           image: product.image,
           quantity,
-          unitPrice: product.unitPrice,
+          unitPrice,
         }),
       );
 
@@ -212,6 +217,11 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
     }
   };
 
+  // نستخدمها بعد الدفع أو تسجيل الخروج عشان نفضي السلة من الواجهة
+  const resetCart = () => {
+    setCartItems([]);
+    setTotalAmount(0);
+  };
   return (
     <CartContext.Provider
       value={{
@@ -221,6 +231,7 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
         updateItemInCart,
         removeItemFromCart,
         clearCart,
+        resetCart,
       }}
     >
       {children}

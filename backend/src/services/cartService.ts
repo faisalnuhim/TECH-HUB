@@ -1,4 +1,3 @@
-import { response } from "express";
 import { cartModel, type ICart, type ICartItem } from "../models/cartModel.js";
 import { orderModel, type IOrderItem } from "../models/orderModle.js";
 import { productModel } from "../models/productModel.js";
@@ -48,7 +47,7 @@ export const clearCart = async ({ userId }: ClearCart) => {
   cart.items = [];
   cart.totalAmount = 0;
 
-  const updatedCart = await cart.save();
+  await cart.save();
 
   return {
     data: await getActiveCartForUser({ userId, populateProduct: true }),
@@ -67,6 +66,13 @@ export const addItemToCart = async ({
   quantity,
   userId,
 }: AddItemToCart) => {
+  // نتأكد إن الكمية رقم صحيح وأكبر من صفر (يمنع السالب والكسور)
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return {
+      data: "Quantity must be a positive whole number",
+      statusCode: 400,
+    };
+  }
   const cart = await getActiveCartForUser({ userId });
 
   //Does the itme exist in the cart?
@@ -117,6 +123,13 @@ export const updateItemInCart = async ({
   quantity,
   userId,
 }: UpdateItemInCart) => {
+  // نتأكد إن الكمية رقم صحيح وأكبر من صفر (يمنع السالب والكسور)
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return {
+      data: "Quantity must be a positive whole number",
+      statusCode: 400,
+    };
+  }
   const cart = await getActiveCartForUser({ userId });
   const existsInCart = cart.items.find(
     (p) => p.product.toString() === productId,
@@ -210,6 +223,10 @@ export const checkout = async ({ userId, address }: Checkout) => {
   }
 
   const cart = await getActiveCartForUser({ userId });
+  // إذا السلة فاضية نوقف هنا، عشان ما ينشئ طلب بقيمة صفر
+  if (cart.items.length === 0) {
+    return { data: "Cart is empty", statusCode: 400 };
+  }
 
   const orderItems: IOrderItem[] = [];
 
@@ -218,7 +235,11 @@ export const checkout = async ({ userId, address }: Checkout) => {
     const product = await productModel.findById(item.product);
 
     if (!product) {
-      return { data: "Product note found", statusCode: 400 };
+      return { data: "Product not found", statusCode: 400 };
+    }
+    // نتأكد إن الكمية المطلوبة متوفرة في المخزون قبل ما نكمل الطلب
+    if (product.stock < item.quantity) {
+      return { data: `Not enough stock for ${product.title}`, statusCode: 400 };
     }
 
     const orderItem: IOrderItem = {
@@ -231,14 +252,19 @@ export const checkout = async ({ userId, address }: Checkout) => {
     orderItems.push(orderItem);
   }
 
+  // بعد ما تأكدنا إن كل المنتجات متوفرة، ننقص من المخزون الكمية اللي انطلبت
+  // $inc تزيد الرقم أو تنقصه، وهنا نعطيها رقم بالسالب عشان تنقص
+  for (const item of cart.items) {
+    await productModel.findByIdAndUpdate(item.product, {
+      $inc: { stock: -item.quantity },
+    });
+  }
   const order = await orderModel.create({
     orderItems,
     total: cart.totalAmount,
     address,
     userId,
   });
-
-  await order.save();
 
   //Update the cart status to be completed
   cart.status = "completed";
