@@ -45,7 +45,9 @@ const CheckoutPage = () => {
       });
 
       if (!response.ok) {
-        setError("Unable to place your order, please try again.");
+        // نعرض السبب اللي رجعه السيرفر
+        const data = await response.json();
+        setError(typeof data === "string" ? data : data.message);
         return;
       }
       // الطلب نجح، نفضي السلة من الواجهة قبل ما نروح لصفحة النجاح
@@ -120,7 +122,9 @@ const CheckoutPage = () => {
                           {item.quantity} × {item.unitPrice} SAR
                         </Typography>
                       </Box>
-                      <Typography sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                      <Typography
+                        sx={{ fontWeight: 600, whiteSpace: "nowrap" }}
+                      >
                         {(item.quantity * item.unitPrice).toFixed(2)} SAR
                       </Typography>
                     </Box>

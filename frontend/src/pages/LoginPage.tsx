@@ -45,7 +45,9 @@ const LoginPage = () => {
       });
 
       if (!response.ok) {
-        setError("Unable to login user, please try different credentials!");
+        // نعرض السبب اللي رجعه السيرفر
+        const data = await response.json();
+        setError(typeof data === "string" ? data : data.message);
         return;
       }
 
@@ -106,9 +108,18 @@ const LoginPage = () => {
         <ShimmerButton type="submit" size="large" disabled={loading}>
           {loading ? "Signing in…" : "Login"}
         </ShimmerButton>
-        <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ textAlign: "center" }}
+        >
           Don't have an account?{" "}
-          <Link component={RouterLink} to="/register" underline="hover" sx={{ fontWeight: 600 }}>
+          <Link
+            component={RouterLink}
+            to="/register"
+            underline="hover"
+            sx={{ fontWeight: 600 }}
+          >
             Create one
           </Link>
         </Typography>

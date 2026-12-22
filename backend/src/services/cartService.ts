@@ -252,12 +252,28 @@ export const checkout = async ({ userId, address }: Checkout) => {
     orderItems.push(orderItem);
   }
 
-  // بعد ما تأكدنا إن كل المنتجات متوفرة، ننقص من المخزون الكمية اللي انطلبت
-  // $inc تزيد الرقم أو تنقصه، وهنا نعطيها رقم بالسالب عشان تنقص
+    // نسجل هنا المنتجات اللي نقصنا مخزونها، عشان نقدر نرجعها لو صار شي
+  const reserved: ICartItem[] = [];
+
   for (const item of cart.items) {
-    await productModel.findByIdAndUpdate(item.product, {
-      $inc: { stock: -item.quantity },
-    });
+    // ننقص المخزون بس إذا الكمية متوفرة ($gte = أكبر من أو يساوي)
+    const updated = await productModel.findOneAndUpdate(
+      { _id: item.product as any, stock: { $gte: item.quantity } },
+      { $inc: { stock: -item.quantity } },
+    );
+
+    // ما لقى كمية كافية: يعني أحد سبقه واشتراها
+    if (!updated) {
+      // نرجع مخزون المنتجات اللي نقصناها قبل، لأن الطلب ما تم
+      for (const done of reserved) {
+        await productModel.findByIdAndUpdate(done.product, {
+          $inc: { stock: done.quantity },
+        });
+      }
+      return { data: "Sorry, an item just sold out", statusCode: 400 };
+    }
+
+    reserved.push(item);
   }
   const order = await orderModel.create({
     orderItems,

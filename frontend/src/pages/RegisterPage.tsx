@@ -50,7 +50,9 @@ const RegisterPage = () => {
       });
 
       if (!response.ok) {
-        setError("Unable to register user, please try different credentials!");
+        // نعرض السبب اللي رجعه السيرفر
+        const data = await response.json();
+        setError(typeof data === "string" ? data : data.message);
         return;
       }
 
@@ -115,9 +117,18 @@ const RegisterPage = () => {
         <ShimmerButton type="submit" size="large" disabled={loading}>
           {loading ? "Creating account…" : "Create account"}
         </ShimmerButton>
-        <Typography variant="body2" color="text.secondary" sx={{ textAlign: "center" }}>
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ textAlign: "center" }}
+        >
           Already have an account?{" "}
-          <Link component={RouterLink} to="/login" underline="hover" sx={{ fontWeight: 600 }}>
+          <Link
+            component={RouterLink}
+            to="/login"
+            underline="hover"
+            sx={{ fontWeight: 600 }}
+          >
             Login
           </Link>
         </Typography>

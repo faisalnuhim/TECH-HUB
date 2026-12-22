@@ -22,16 +22,19 @@ app.use(express.json())
 // نسمح بس لموقعنا (الفرونت) يكلم السيرفر، وأي موقع ثاني ينرفض
 app.use(cors({ origin: process.env.CLIENT_URL }));
 
-// حماية الدخول والتسجيل من التخمين: 10 محاولات كحد أقصى كل 15 دقيقة لكل IP
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 10,
-  message: "Too many attempts, please try again later",
-});
-app.use("/user/login", authLimiter);
-app.use("/user/register", authLimiter);
-// نحمي رابط الاستعادة بعد، عشان محد يرسل آلاف الإيميلات
-app.use("/user/forgot-password", authLimiter);
+// دالة تسوي عدّاد جديد: 10 محاولات كحد أقصى كل 15 دقيقة لكل IP
+const createLimiter = () =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    // object بدل نص، عشان الفرونت يقدر يقرأ الرسالة (JSON)
+    message: { message: "Too many attempts, please try again later" },
+  });
+
+// كل رابط له عدّاد لحاله، فالغلط في الدخول ما يقفل الاستعادة
+app.use("/user/login", createLimiter());
+app.use("/user/register", createLimiter());
+app.use("/user/forgot-password", createLimiter());
 
 // to connect in localhost (mongodb)
 mongoose

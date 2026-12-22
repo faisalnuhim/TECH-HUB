@@ -20,6 +20,23 @@ export const register = async ({
   email,
   password,
 }: RegisterParams) => {
+  // الاسم الأول والأخير مطلوبين (trim تشيل المسافات)
+  if (
+    typeof firstName !== "string" ||
+    !firstName.trim() ||
+    typeof lastName !== "string" ||
+    !lastName.trim()
+  ) {
+    return { data: "Please enter your first and last name", statusCode: 400 };
+  }
+  // الإيميل لازم يكون بهالشكل: شي@شي.شي
+  if (typeof email !== "string" || !/^\S+@\S+\.\S+$/.test(email)) {
+    return { data: "Please enter a valid email", statusCode: 400 };
+  }
+  // الباسورد 6 أحرف أو أكثر
+  if (typeof password !== "string" || password.length < 6) {
+    return { data: "Password must be at least 6 characters", statusCode: 400 };
+  }
   // check if user is aleardy exist in database, use await when call data from backend like email.
   const findUser = await userModel.findOne({ email });
 
@@ -48,6 +65,10 @@ interface loginParams {
   password: string;
 }
 export const login = async ({ email, password }: loginParams) => {
+  // لازم الإيميل والباسورد يكونون نصوص
+  if (typeof email !== "string" || typeof password !== "string") {
+    return { data: "Incorrect email or password!", statusCode: 400 };
+  }
   const findUser = await userModel.findOne({ email });
 
   if (!findUser) {
@@ -91,9 +112,13 @@ const generateJWT = (data: any) => {
 
 // ===== 1) طلب استعادة كلمة المرور =====
 export const forgotPassword = async ({ email }: { email: string }) => {
+  // لازم الإيميل يكون نص، عشان محد يرسل شي غريب للداتابيس
+  if (typeof email !== "string" || !email) {
+    return { data: { message: "Please enter your email" }, statusCode: 400 };
+  }
   const user = await userModel.findOne({ email });
 
-  // نرجع نفس الرسالة سواء الإيميل موجود أو لا،
+  // نرجع نفس الرسالة سواء الإيميل موجود أو لا，
   // عشان محد يقدر يعرف إذا الإيميل مسجل عندنا أو لا
   const message = "If this email exists, a reset link has been sent";
   // إذا الإيميل مو مسجل نرجع خطأ واضح (404 = غير موجود)

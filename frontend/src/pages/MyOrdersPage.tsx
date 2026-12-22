@@ -1,7 +1,6 @@
-import { CheckCircleOutlined } from "@mui/icons-material";
-import { Box, Button, Container, Typography } from "@mui/material";
+// شلنا الأشياء اللي ما تستخدمها الصفحة عشان الـ build ما يفشل
+import { Box, Container, Typography } from "@mui/material";
 import { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/Auth/AutchContext";
 
 const MyOrdersPage = () => {

@@ -1,11 +1,12 @@
 import { useEffect, useState, type FC, type PropsWithChildren } from "react";
+import { Alert, Snackbar } from "@mui/material";
 import { CartContext } from "./CartContext";
 import type { CartItem } from "../../types/CartItem";
 import { BASE_URL } from "../../constants/baseUrl";
 import { useAuth } from "../Auth/AutchContext";
 
 const CartProvider: FC<PropsWithChildren> = ({ children }) => {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [totalAmount, setTotalAmount] = useState<number>(0);
   const [error, setError] = useState("");
@@ -25,8 +26,17 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
         },
       });
 
+      // 403 = السيرفر رفض التوكن (منتهي أو غلط)، فنسجل خروجه
+      if (response.status === 403) {
+        logout();
+        setError("Your session has expired, please login again");
+        return;
+      }
+
+      // أي خطأ ثاني: نعرض رسالة ونوقف
       if (!response.ok) {
         setError("Failed to fetch user cart. please try again");
+        return;
       }
 
       const cart = await response.json();
@@ -70,7 +80,10 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
       });
 
       if (!response.ok) {
-        setError("Failed to add to cart");
+        // نفس الفكرة: نعرض السبب ونوقف
+        const data = await response.json();
+        setError(typeof data === "string" ? data : data.message);
+        return;
       }
 
       const cart = await response.json();
@@ -82,7 +95,15 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
       // نجيب unitPrice من عنصر السلة نفسه، مو من product
       // (المنتج ما فيه unitPrice، اسمها هناك price، وعشان كذا كان يطلع undefined)
       const cartItemsMapped = cart.items.map(
-        ({ product, quantity, unitPrice }: { product: any; quantity: number; unitPrice: number }) => ({
+        ({
+          product,
+          quantity,
+          unitPrice,
+        }: {
+          product: any;
+          quantity: number;
+          unitPrice: number;
+        }) => ({
           productId: product._id,
           title: product.title,
           image: product.image,
@@ -113,7 +134,10 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
       });
 
       if (!response.ok) {
-        setError("Failed to update to cart");
+        // ناخذ سبب الرفض من السيرفر ونعرضه
+        const data = await response.json();
+        setError(typeof data === "string" ? data : data.message);
+        return; // نوقف هنا وما نكمل
       }
 
       const cart = await response.json();
@@ -235,6 +259,16 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
       }}
     >
       {children}
+      {/* رسالة حمراء تطلع إذا فيه خطأ، وتختفي بعد 3 ثواني */}
+      <Snackbar
+        open={!!error}
+        autoHideDuration={3000}
+        onClose={() => setError("")}
+      >
+        <Alert severity="error" variant="filled">
+          {error}
+        </Alert>
+      </Snackbar>
     </CartContext.Provider>
   );
 };
