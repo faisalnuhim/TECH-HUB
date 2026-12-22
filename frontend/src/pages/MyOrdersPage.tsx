@@ -1,41 +1,109 @@
-// شلنا الأشياء اللي ما تستخدمها الصفحة عشان الـ build ما يفشل
-import { Box, Container, Typography } from "@mui/material";
-import { useEffect } from "react";
+import { Alert, Box, Button, Container, Skeleton, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../context/Auth/AutchContext";
+import AnimatedPage from "../components/AnimatedPage";
+import SpotlightCard from "../components/ui/SpotlightCard";
 
 const MyOrdersPage = () => {
   const { getMyOrders, myOrders } = useAuth();
 
+    const [loading, setLoading] = useState(true); // هل لسه يحمّل؟
+  const [error, setError] = useState(false); // هل صار خطأ؟
+
   useEffect(() => {
-    getMyOrders();
-    // نجيب الطلبات مرة وحدة بس لما تنفتح الصفحة
+    const loadOrders = async () => {
+      try {
+        await getMyOrders();
+      } catch {
+        setError(true);
+      } finally {
+        setLoading(false); // خلص التحميل، نجح أو فشل
+      }
+    };
+    loadOrders();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  return (
-    <Container
-      fixed
-      sx={{
-        mt: 2,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 2,
-      }}
-    >
-      <Typography>My Orders</Typography>
-      {myOrders.map(({ _id, address, orderItems, total }) => (
-        <Box
-          key={_id}
-          sx={{ border: 1, borderColor: "gray", borderRadius: 2, padding: 1 }}
-        >
-          <Typography>Address: {address}</Typography>
-          <Typography>Items: {orderItems.length}</Typography>
-          <Typography>Total: {total} SAR</Typography>
+    return (
+    <AnimatedPage>
+      <Container maxWidth="md" sx={{ py: 5 }}>
+        <Typography variant="h4" component="h1" sx={{ mb: 3 }}>
+          My Orders
+        </Typography>
+
+        {/* إذا السيرفر طافي */}
+        {error && (
+          <Alert severity="error">Could not load your orders, please try again.</Alert>
+        )}
+
+        {/* شكل رمادي يظهر وقت التحميل */}
+        {loading && <Skeleton variant="rounded" height={160} />}
+
+        {/* إذا ما عنده طلبات */}
+        {!loading && !error && myOrders.length === 0 && (
+          <Box sx={{ py: 8, textAlign: "center" }}>
+            <Typography variant="h6">You have no orders yet</Typography>
+            <Button component={RouterLink} to="/" variant="contained" sx={{ mt: 2 }}>
+              Start shopping
+            </Button>
+          </Box>
+        )}
+
+        {/* كرت لكل طلب */}
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          {!loading &&
+            myOrders.map(({ _id, address, orderItems, total, createdAt }) => (
+              <SpotlightCard key={_id} sx={{ p: 3 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
+                  <Box>
+                    {/* رقم الطلب: آخر 6 خانات من الـ id */}
+                    <Typography sx={{ fontWeight: 700 }}>
+                      Order #{_id.slice(-6).toUpperCase()}
+                    </Typography>
+                    {/* الطلبات القديمة ما لها تاريخ محفوظ، فما نعرضه */}
+                    {createdAt && (
+                      <Typography variant="body2" color="text.secondary">
+                        {new Date(createdAt).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Typography sx={{ fontWeight: 700 }}>
+                    {total.toFixed(2)} SAR
+                  </Typography>
+                </Box>
+
+                {/* منتجات الطلب */}
+                {orderItems.map((item: any) => (
+                  <Box
+                    key={item._id}
+                    sx={{ display: "flex", alignItems: "center", gap: 2, py: 1 }}
+                  >
+                    <Box
+                      component="img"
+                      src={item.productImage}
+                      alt={item.productTitle}
+                      sx={{ width: 56, height: 56, objectFit: "cover", borderRadius: 2 }}
+                    />
+                    <Typography sx={{ flexGrow: 1 }}>{item.productTitle}</Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {item.quantity} × {item.unitPrice} SAR
+                    </Typography>
+                  </Box>
+                ))}
+
+                <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                  Deliver to: {address}
+                </Typography>
+              </SpotlightCard>
+            ))}
         </Box>
-      ))}
-    </Container>
+      </Container>
+    </AnimatedPage>
   );
 };
 

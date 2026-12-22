@@ -100,7 +100,11 @@ interface GetMyOrdersParams {
 
 export const getMyOrders = async ({ userId }: GetMyOrdersParams) => {
   try {
-    return { data: await orderModel.find({ userId }), statusCode: 200 };
+    // sort مع -1 = الأحدث أول
+    return {
+      data: await orderModel.find({ userId }).sort({ _id: -1 }),
+      statusCode: 200,
+    };
   } catch (err) {
     throw err;
   }

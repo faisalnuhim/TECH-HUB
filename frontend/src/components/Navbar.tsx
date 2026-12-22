@@ -22,6 +22,7 @@ import LightMode from "@mui/icons-material/LightModeOutlined";
 import Logout from "@mui/icons-material/Logout";
 import ReceiptLong from "@mui/icons-material/ReceiptLongOutlined";
 import ShoppingBag from "@mui/icons-material/ShoppingBagOutlined";
+import Storefront from "@mui/icons-material/StorefrontOutlined";
 import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/Auth/AutchContext";
@@ -42,6 +43,11 @@ function Navbar() {
 
   const handleMyOrders = () => {
     navigate("/my-orders");
+    handleCloseUserMenu();
+  };
+  
+  const handleShop = () => {
+    navigate("/");
     handleCloseUserMenu();
   };
 
@@ -98,6 +104,13 @@ function Navbar() {
               Tech Hub
             </Typography>
           </Box>
+                    <Button
+            color="inherit"
+            onClick={() => navigate("/")}
+            sx={{ display: { xs: "none", sm: "inline-flex" } }}
+          >
+            Shop
+          </Button>
 
           <Box sx={{ flexGrow: 1 }} />
 
@@ -171,6 +184,13 @@ function Navbar() {
                   <Typography sx={{ fontWeight: 600 }}>{username}</Typography>
                 </Box>
                 <Divider />
+                                {/* يرجع لصفحة التسوق */}
+                <MenuItem onClick={handleShop}>
+                  <ListItemIcon>
+                    <Storefront fontSize="small" />
+                  </ListItemIcon>
+                  Shop
+                </MenuItem>
                 <MenuItem onClick={handleMyOrders}>
                   <ListItemIcon>
                     <ReceiptLong fontSize="small" />

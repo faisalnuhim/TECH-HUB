@@ -27,6 +27,6 @@ const OrderSchema = new Schema<IOrder>({
     total: {type: Number, required: true},
     address: {type: String, required: true},
      userId: {type: Schema.Types.ObjectId, ref: "User", required: true},
-}) 
+}, { timestamps: true }) // يضيف createdAt (تاريخ الإنشاء) لكل طلب
 
 export const orderModel = mongoose.model<IOrder>("order", OrderSchema);
