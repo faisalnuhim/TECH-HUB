@@ -13,6 +13,7 @@ import OrderSuccessPage from "./pages/OrderSuccessPage";
 import MyOrdersPage from "./pages/MyOrdersPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
 function App() {
   return (
@@ -36,6 +37,8 @@ function App() {
               <Route path="/order-success" element={<OrderSuccessPage />} />
               <Route path="/my-orders" element={<MyOrdersPage />} />
             </Route>
+                        {/* أي رابط غلط يوديه لصفحة 404 */}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <Footer />
         </BrowserRouter>
