@@ -13,6 +13,7 @@ import OrderSuccessPage from "./pages/OrderSuccessPage";
 import MyOrdersPage from "./pages/MyOrdersPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import ProductPage from "./pages/ProductPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function App() {
@@ -24,6 +25,8 @@ function App() {
           <Routes>
             {/* هنا اهم شي: لازم تسوي راوت للصفحة اللي سويتها عشان تقدر تشوفها */}
             <Route path="/" element={<HomePage />} />
+            {/* صفحة المنتج، و :id يتغير حسب المنتج */}
+            <Route path="/product/:id" element={<ProductPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
@@ -37,7 +40,7 @@ function App() {
               <Route path="/order-success" element={<OrderSuccessPage />} />
               <Route path="/my-orders" element={<MyOrdersPage />} />
             </Route>
-                        {/* أي رابط غلط يوديه لصفحة 404 */}
+            {/* أي رابط غلط يوديه لصفحة 404 */}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <Footer />

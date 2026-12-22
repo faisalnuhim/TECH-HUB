@@ -4,7 +4,7 @@ import Typography from "@mui/material/Typography";
 import AddShoppingCart from "@mui/icons-material/AddShoppingCart";
 import { useCart } from "../context/Cart/CartContext";
 import { useAuth } from "../context/Auth/AutchContext";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import SpotlightCard from "./ui/SpotlightCard";
 
 interface Props {
@@ -39,7 +39,10 @@ export default function ProductCard({ _id, title, image, price }: Props) {
     >
       {/* الصورة تكبر شوي عند المرور */}
       <Box
+        component={RouterLink}
+        to={`/product/${_id}`}
         sx={{
+          display: "block",
           m: 1.5,
           mb: 0,
           borderRadius: 3,
@@ -70,7 +73,14 @@ export default function ProductCard({ _id, title, image, price }: Props) {
           component="h3"
           sx={{ fontWeight: 600, lineHeight: 1.3, minHeight: "2.6em" }}
         >
-          {title}
+          {/* الاسم صار رابط لصفحة المنتج */}
+          <Box
+            component={RouterLink}
+            to={`/product/${_id}`}
+            sx={{ color: "inherit", textDecoration: "none" }}
+          >
+            {title}
+          </Box>
         </Typography>
         <Box
           sx={{
