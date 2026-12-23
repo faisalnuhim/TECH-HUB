@@ -79,6 +79,8 @@ const OrderSuccessPage = () => {
 
   return (
     <AnimatedPage>
+      {/* clip: الورق الملون ما يطلع برا الشاشة (في الجوال كان يوسّع الصفحة) */}
+      <Box sx={{ overflow: "clip" }}>
       <Container maxWidth="sm" sx={{ py: { xs: 8, md: 12 }, textAlign: "center" }}>
         {/* الصح وحوله الورق الملون */}
         <Box sx={{ position: "relative", display: "inline-flex" }}>
@@ -167,6 +169,7 @@ const OrderSuccessPage = () => {
           </StaggerItem>
         </StaggerGroup>
       </Container>
+      </Box>
     </AnimatedPage>
   );
 };

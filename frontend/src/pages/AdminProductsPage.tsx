@@ -1,11 +1,11 @@
 import {
-  Alert,
   Avatar,
   Box,
   Button,
   IconButton,
   Container,
   Paper,
+  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -15,6 +15,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import AddIcon from "@mui/icons-material/Add";
+import AnimatedAlert from "../components/ui/AnimatedAlert";
+import { duration, ease } from "../motion/tokens";
+import { useMotionPrefs } from "../motion/useMotionPrefs";
 import AnimatedPage from "../components/AnimatedPage";
 import AdminTabs from "../components/AdminTabs";
 import Edit from "@mui/icons-material/EditOutlined";
@@ -24,10 +29,16 @@ import ProductFormDialog from "../components/ProductFormDialog";
 import { BASE_URL } from "../constants/baseUrl";
 import type { Product } from "../types/Product";
 
+// سطر الجدول بنسخة framer، عشان يدخل ويطلع ويتحرك لمكانه
+const MotionRow = motion.create(TableRow);
+
 const AdminProductsPage = () => {
   const { token } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [error, setError] = useState("");
+  // وقت التحميل نعرض أسطر رمادية فيها لمعة
+  const [loading, setLoading] = useState(true);
+  const { reduce } = useMotionPrefs();
   // null = النافذة مقفلة، "new" = إضافة، منتج = تعديل
   const [editing, setEditing] = useState<Product | "new" | null>(null);
 
@@ -40,6 +51,8 @@ const AdminProductsPage = () => {
         setProducts(await response.json());
       } catch {
         setError("Could not load products");
+      } finally {
+        setLoading(false);
       }
     };
     fetchProducts();
@@ -86,23 +99,29 @@ const AdminProductsPage = () => {
           Manage products
         </Typography>
 
-        {error && (
-          <Alert severity="error" sx={{ mb: 2 }}>
-            {error}
-          </Alert>
-        )}
+        {/* الخطأ يفتح وينطوي بنعومة */}
+        <AnimatedAlert severity="error" message={error} spaceBelow={16} />
 
         <Button
           variant="contained"
+          startIcon={<AddIcon />}
           onClick={() => setEditing("new")}
-          sx={{ mb: 2 }}
+          sx={{
+            mb: 2,
+            transition: "transform 150ms ease",
+            "&:active": { transform: "scale(0.96)" },
+            "& .MuiButton-startIcon": { transition: "transform 250ms ease" },
+            "&:hover .MuiButton-startIcon": { transform: "rotate(90deg)" },
+          }}
         >
           Add product
         </Button>
 
-        {/* النافذة تظهر بس إذا فيه شي نعدله أو نضيفه */}
+        {/* النافذة تظهر بس إذا فيه شي نعدله أو نضيفه، و AnimatePresence يخليها تنقفل بحركة */}
+        <AnimatePresence>
         {editing && (
           <ProductFormDialog
+            key={editing === "new" ? "new" : editing._id}
             product={editing === "new" ? null : editing}
             categories={[
               ...new Set(products.map((p) => p.category).filter(Boolean)),
@@ -111,6 +130,7 @@ const AdminProductsPage = () => {
             onSaved={handleSaved}
           />
         )}
+        </AnimatePresence>
 
         <TableContainer component={Paper} variant="outlined">
           <Table>
@@ -125,9 +145,49 @@ const AdminProductsPage = () => {
               </TableRow>
             </TableHead>
             <TableBody>
-              {/* سطر لكل منتج */}
-              {products.map((p) => (
-                <TableRow key={p._id}>
+              {/* وقت التحميل: 5 أسطر رمادية */}
+              {loading &&
+                Array.from({ length: 5 }).map((_, i) => (
+                  <TableRow key={`skeleton-${i}`}>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                        <Skeleton animation="wave" variant="rounded" width={40} height={40} />
+                        <Skeleton animation="wave" width={160} />
+                      </Box>
+                    </TableCell>
+                    {[80, 60, 40].map((w, j) => (
+                      <TableCell key={j}>
+                        <Skeleton animation="wave" width={w} />
+                      </TableCell>
+                    ))}
+                    <TableCell align="right">
+                      <Skeleton animation="wave" width={70} sx={{ ml: "auto" }} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              {/* سطر لكل منتج: يدخل بسرعة ورا بعض، والمحذوف ينزلق ويختفي */}
+              <AnimatePresence initial={!reduce}>
+              {products.map((p, index) => (
+                <MotionRow
+                  key={p._id}
+                  hover
+                  layout={reduce ? false : "position"}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, x: 24, transition: { duration: duration.fast } }}
+                  transition={{
+                    duration: duration.fast,
+                    ease: ease.out,
+                    delay: Math.min(index, 12) * 0.025,
+                    layout: { duration: duration.base, ease: ease.out },
+                  }}
+                  sx={{
+                    "& .MuiIconButton-root": {
+                      transition: "transform 150ms ease, background-color 200ms ease",
+                      "&:active": { transform: "scale(0.85)" },
+                    },
+                  }}
+                >
                   <TableCell>
                     <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
                       <Avatar variant="rounded" src={p.image} alt={p.title} />
@@ -149,8 +209,9 @@ const AdminProductsPage = () => {
                       <DeleteOutline fontSize="small" />
                     </IconButton>
                   </TableCell>
-                </TableRow>
+                </MotionRow>
               ))}
+              </AnimatePresence>
             </TableBody>
           </Table>
         </TableContainer>

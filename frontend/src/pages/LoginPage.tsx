@@ -1,4 +1,4 @@
-import { Alert, Box, Link, TextField, Typography } from "@mui/material";
+import { Box, CircularProgress, Link, TextField, Typography } from "@mui/material";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import { useRef, useState, type FormEvent } from "react";
 import { BASE_URL } from "../constants/baseUrl";
@@ -7,10 +7,13 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthShell from "../components/ui/AuthShell";
 import PasswordField from "../components/ui/PasswordField";
 import ShimmerButton from "../components/ui/ShimmerButton";
+import { AuthAlert, AuthFields } from "../components/ui/AuthFields";
 
 const LoginPage = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // نجح الدخول: الأيقونة تصير صح خضراء والصفحة طالعة
+  const [success, setSuccess] = useState(false);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +63,7 @@ const LoginPage = () => {
       }
 
       // نحفظ الاسم بدل الإيميل عشان يظهر في الـ Navbar
+      setSuccess(true);
       login(firstName, token, isAdmin);
       navigate("/");
     } catch {
@@ -74,13 +78,16 @@ const LoginPage = () => {
       icon={<LockOutlined />}
       title="Welcome back"
       subtitle="Login to your Tech Hub account"
+      error={error}
+      success={success}
     >
       <Box
         component="form"
         onSubmit={onSubmit}
         noValidate
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
+        {/* الحقول تطلع وحدة ورا الثانية */}
+        <AuthFields>
         <TextField
           inputRef={emailRef}
           label="Email"
@@ -95,18 +102,26 @@ const LoginPage = () => {
           name="password"
           autoComplete="current-password"
         />
-        <Link
-          component={RouterLink}
-          to="/forgot-password"
-          variant="body2"
-          underline="hover"
-          sx={{ alignSelf: "flex-end", mt: -1 }}
+        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: -1 }}>
+          <Link
+            component={RouterLink}
+            to="/forgot-password"
+            variant="body2"
+            underline="hover"
+          >
+            Forgot password?
+          </Link>
+        </Box>
+        <AuthAlert severity="error" message={error} />
+        <ShimmerButton
+          type="submit"
+          size="large"
+          fullWidth
+          disabled={loading || success}
+          aria-busy={loading}
+          startIcon={loading ? <CircularProgress size={18} color="inherit" thickness={5} /> : undefined}
         >
-          Forgot password?
-        </Link>
-        {error && <Alert severity="error">{error}</Alert>}
-        <ShimmerButton type="submit" size="large" disabled={loading}>
-          {loading ? "Signing in…" : "Login"}
+          {success ? "Welcome back!" : loading ? "Signing in…" : "Login"}
         </ShimmerButton>
         <Typography
           variant="body2"
@@ -123,6 +138,7 @@ const LoginPage = () => {
             Create one
           </Link>
         </Typography>
+        </AuthFields>
       </Box>
     </AuthShell>
   );

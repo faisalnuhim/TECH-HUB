@@ -251,7 +251,9 @@ const HeroSection = ({ onShop }: Props) => {
                 gap: 3,
                 justifyContent: "center",
                 flexWrap: "wrap",
-                color: "text.secondary",
+                // أغمق شوي من text.secondary لأن الخلفية الملونة ورا تقلل الوضوح
+                color: "text.primary",
+                opacity: 0.85,
               }}
             >
               {perks.map((p, i) => (

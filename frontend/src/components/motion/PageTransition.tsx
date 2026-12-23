@@ -16,11 +16,10 @@ import { useMotionPrefs } from "../../motion/useMotionPrefs";
 const PageTransition = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
   const { reduce } = useMotionPrefs();
-  // لو جاي من كرت منتج نستخدم انتقال "shared" (بدون ستارة)
+  // نوع الانتقال يجي مع الرابط: "shared" من كرت المنتج، "calm" بين صفحات الأدمن
+  const requested = (location.state as { transition?: string } | null)?.transition;
   const kind: TransitionKind =
-    (location.state as { transition?: string } | null)?.transition === "shared"
-      ? "shared"
-      : "curtain";
+    requested === "shared" || requested === "calm" ? requested : "curtain";
 
   // نوقف رجوع المتصفح التلقائي للسكرول، لأنه يصير أثناء خروج الصفحة ويخربها
   useEffect(() => {

@@ -211,7 +211,8 @@ function Navbar() {
           })}
         >
           <Container maxWidth="lg">
-            <Toolbar disableGutters sx={{ minHeight: 72, gap: 2 }}>
+            {/* في الجوالات الصغيرة (320px) نصغّر المسافات عشان زر Login ما يطلع برا */}
+            <Toolbar disableGutters sx={{ minHeight: 72, gap: { xs: 1, sm: 2 } }}>
               {/* اللوقو: البرق يلف شوي عند المرور */}
               <Box
                 component="button"

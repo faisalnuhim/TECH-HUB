@@ -19,10 +19,14 @@ export const staggerContainer = (gap: number = stagger.base, delay = 0): Variant
 });
 
 // ===== انتقال الصفحات =====
-// نوعين:
+// ثلاث أنواع:
 // "curtain" = الستارة الملونة (الافتراضي)
 // "shared"  = من كرت المنتج لصفحته: بدون ستارة، عشان تبان الصورة وهي تكبر
-export type TransitionKind = "curtain" | "shared";
+// "calm"    = بين صفحات الأدمن: بدون ستارة، fade سريع وهادي
+export type TransitionKind = "curtain" | "shared" | "calm";
+
+// نرسله مع الرابط: navigate(to, { state: CALM_TRANSITION })
+export const CALM_TRANSITION = { transition: "calm" } as const;
 
 // الصفحة: تختفي وتطلع لفوق شوي، والجديدة تدخل من تحت وتكبر شوي
 export const pageVariants = (reduce: boolean): Variants =>
@@ -34,7 +38,7 @@ export const pageVariants = (reduce: boolean): Variants =>
       }
     : {
         initial: (kind: TransitionKind) =>
-          kind === "shared"
+          kind !== "curtain"
             ? { opacity: 0 }
             : { opacity: 0, y: 28, scale: 0.985 },
         enter: (kind: TransitionKind) => ({
@@ -42,12 +46,12 @@ export const pageVariants = (reduce: boolean): Variants =>
           y: 0,
           scale: 1,
           transition:
-            kind === "shared"
+            kind !== "curtain"
               ? { duration: 0.25, ease: ease.out }
               : { duration: 0.38, ease: ease.out, delay: 0.06 },
         }),
         exit: (kind: TransitionKind) =>
-          kind === "shared"
+          kind !== "curtain"
             ? { opacity: 0, transition: { duration: 0.18, ease: ease.in } }
             : {
                 opacity: 0,
@@ -64,9 +68,9 @@ const LAYER_GAP = 0.06;
 const HIDDEN = { y: "-100%", transition: { duration: 0 } };
 export const curtainVariants = (layer: 0 | 1): Variants => ({
   initial: (kind: TransitionKind) =>
-    kind === "shared" ? HIDDEN : { y: "0%" },
+    kind !== "curtain" ? HIDDEN : { y: "0%" },
   enter: (kind: TransitionKind) =>
-    kind === "shared"
+    kind !== "curtain"
       ? HIDDEN
       : {
           y: ["0%", "-100%"],
@@ -77,7 +81,7 @@ export const curtainVariants = (layer: 0 | 1): Variants => ({
           },
         },
   exit: (kind: TransitionKind) =>
-    kind === "shared"
+    kind !== "curtain"
       ? HIDDEN
       : {
           y: ["100%", "0%"],

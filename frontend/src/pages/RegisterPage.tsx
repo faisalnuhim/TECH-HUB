@@ -1,4 +1,4 @@
-import { Alert, Box, Link, TextField, Typography } from "@mui/material";
+import { Box, CircularProgress, Link, TextField, Typography } from "@mui/material";
 import PersonAddOutlined from "@mui/icons-material/PersonAddOutlined";
 import { useRef, useState, type FormEvent } from "react";
 import { BASE_URL } from "../constants/baseUrl";
@@ -7,10 +7,13 @@ import { Link as RouterLink, useNavigate } from "react-router-dom";
 import AuthShell from "../components/ui/AuthShell";
 import PasswordField from "../components/ui/PasswordField";
 import ShimmerButton from "../components/ui/ShimmerButton";
+import { AuthAlert, AuthFields } from "../components/ui/AuthFields";
 
 const RegisterPage = () => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // نجح التسجيل: الأيقونة تصير صح خضراء والصفحة طالعة
+  const [success, setSuccess] = useState(false);
   const firstNameRef = useRef<HTMLInputElement>(null);
   const lastNameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -64,6 +67,7 @@ const RegisterPage = () => {
         return;
       }
 
+      setSuccess(true);
       login(firstName, token);
       navigate("/");
     } catch {
@@ -78,13 +82,16 @@ const RegisterPage = () => {
       icon={<PersonAddOutlined />}
       title="Create your account"
       subtitle="Join Tech Hub and start shopping"
+      error={error}
+      success={success}
     >
       <Box
         component="form"
         onSubmit={onSubmit}
         noValidate
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
+        {/* الحقول تطلع وحدة ورا الثانية */}
+        <AuthFields>
         <Box sx={{ display: "flex", gap: 2 }}>
           <TextField
             inputRef={firstNameRef}
@@ -113,9 +120,16 @@ const RegisterPage = () => {
           name="password"
           autoComplete="new-password"
         />
-        {error && <Alert severity="error">{error}</Alert>}
-        <ShimmerButton type="submit" size="large" disabled={loading}>
-          {loading ? "Creating account…" : "Create account"}
+        <AuthAlert severity="error" message={error} />
+        <ShimmerButton
+          type="submit"
+          size="large"
+          fullWidth
+          disabled={loading || success}
+          aria-busy={loading}
+          startIcon={loading ? <CircularProgress size={18} color="inherit" thickness={5} /> : undefined}
+        >
+          {success ? "Account created!" : loading ? "Creating account…" : "Create account"}
         </ShimmerButton>
         <Typography
           variant="body2"
@@ -132,6 +146,7 @@ const RegisterPage = () => {
             Login
           </Link>
         </Typography>
+        </AuthFields>
       </Box>
     </AuthShell>
   );

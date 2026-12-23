@@ -91,7 +91,8 @@ const AddToCartButton = ({
         ...(status === "added" && {
           background: "none",
           bgcolor: "success.main",
-          color: "#fff",
+          // contrastText = أبيض في الفاتح، وغامق في الداكن (الأخضر هناك فاتح)
+          color: "success.contrastText",
           "&:hover": { background: "none", bgcolor: "success.dark" },
         }),
       }}

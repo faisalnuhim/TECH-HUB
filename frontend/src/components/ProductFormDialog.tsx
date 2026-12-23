@@ -1,8 +1,8 @@
 import {
-  Alert,
   Autocomplete,
   Box,
   Button,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -10,6 +10,9 @@ import {
   TextField,
 } from "@mui/material";
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { motion, usePresence } from "framer-motion";
+import { AuthAlert, AuthFields } from "./ui/AuthFields";
+import { brandGradient, spring, stagger } from "../motion/tokens";
 import { BASE_URL } from "../constants/baseUrl";
 import { useAuth } from "../context/Auth/AutchContext";
 import Add from "@mui/icons-material/Add";
@@ -31,6 +34,9 @@ const ProductFormDialog = ({
   onSaved,
 }: Props) => {
   const { token } = useAuth();
+  // الصفحة تلف النافذة بـ AnimatePresence: لما تنقفل نخلي MUI يشغل حركة الإغلاق،
+  // وبعد ما تخلص (onExited) نقول لـ framer يشيلها
+  const [isPresent, safeToRemove] = usePresence();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -98,11 +104,12 @@ const ProductFormDialog = ({
 
   return (
     <Dialog
-      open
+      open={isPresent}
       onClose={onClose}
       fullWidth
       maxWidth="sm"
       slotProps={{
+        transition: { onExited: () => safeToRemove?.() },
         // الخلفية ورا النافذة: مضببة
         backdrop: { sx: { backdropFilter: "blur(8px)" } },
         // جسم النافذة: نفس لون الكروت، وحد خفيف، وزوايا دائرية
@@ -117,6 +124,12 @@ const ProductFormDialog = ({
         },
       }}
     >
+      {/* المحتوى: يكبر شوي من تحت لما تفتح */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 16 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={spring.soft}
+      >
       <Box component="form" onSubmit={onSubmit} noValidate>
         <DialogTitle
           sx={{
@@ -129,6 +142,10 @@ const ProductFormDialog = ({
         >
           {/* مربع بتدرّج ألوان اللوقو، وفيه قلم للتعديل أو + للإضافة */}
           <Box
+            component={motion.div}
+            initial={{ rotate: -45, scale: 0.5 }}
+            animate={{ rotate: 0, scale: 1 }}
+            transition={{ ...spring.snappy, delay: 0.05 }}
             sx={{
               width: 38,
               height: 38,
@@ -136,7 +153,7 @@ const ProductFormDialog = ({
               display: "grid",
               placeItems: "center",
               color: "#fff",
-              background: "linear-gradient(135deg, #2563eb, #7c3aed)",
+              background: brandGradient,
             }}
           >
             {product ? <Edit fontSize="small" /> : <Add fontSize="small" />}
@@ -144,8 +161,10 @@ const ProductFormDialog = ({
           {product ? "Edit product" : "Add product"}
         </DialogTitle>
         <DialogContent>
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 2, pt: 1 }}>
-            {error && <Alert severity="error">{error}</Alert>}
+          <Box sx={{ pt: 1 }}>
+            {/* الحقول تطلع ورا بعض بسرعة (أهدى من صفحات الزبون) */}
+            <AuthFields gap={stagger.fast} delay={0.05}>
+            <AuthAlert severity="error" message={error} />
             <TextField
               label="Title"
               name="title"
@@ -224,6 +243,7 @@ const ProductFormDialog = ({
               value={form.description}
               onChange={handleChange}
             />
+            </AuthFields>
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 3 }}>
@@ -231,11 +251,17 @@ const ProductFormDialog = ({
             Cancel
           </Button>
           {/* نفس الزر اللامع حق صفحة الدخول */}
-          <ShimmerButton type="submit" disabled={loading}>
+          <ShimmerButton
+            type="submit"
+            disabled={loading}
+            aria-busy={loading}
+            startIcon={loading ? <CircularProgress size={16} color="inherit" thickness={5} /> : undefined}
+          >
             {loading ? "Saving…" : "Save"}
           </ShimmerButton>
         </DialogActions>
       </Box>
+      </motion.div>
     </Dialog>
   );
 };

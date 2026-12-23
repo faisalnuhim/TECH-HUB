@@ -118,6 +118,8 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
       return true;
     } catch (error) {
       console.error(error);
+      // السيرفر ما رد (طافي أو ما فيه نت): نعرض رسالة للزبون
+      setError("Network error, please try again.");
       return false;
     }
   };

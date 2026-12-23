@@ -1,4 +1,4 @@
-import { Alert, Box } from "@mui/material";
+import { Box, CircularProgress } from "@mui/material";
 import LockReset from "@mui/icons-material/LockReset";
 import { useRef, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -6,6 +6,7 @@ import { BASE_URL } from "../constants/baseUrl";
 import AuthShell from "../components/ui/AuthShell";
 import PasswordField from "../components/ui/PasswordField";
 import ShimmerButton from "../components/ui/ShimmerButton";
+import { AuthAlert, AuthFields } from "../components/ui/AuthFields";
 
 const ResetPasswordPage = () => {
   // نقرأ الكود من الرابط: /reset-password/الكود
@@ -17,6 +18,8 @@ const ResetPasswordPage = () => {
 
   // يقفل الزر وقت الحفظ
   const [loading, setLoading] = useState(false);
+  // تم تغيير الباسورد: الأيقونة تصير صح خضراء والصفحة طالعة
+  const [success, setSuccess] = useState(false);
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault(); // يمنع تحديث الصفحة
@@ -51,6 +54,7 @@ const ResetPasswordPage = () => {
         return;
       }
       // نجح، نوديه لصفحة الدخول
+      setSuccess(true);
       navigate("/login");
     } catch {
       // السيرفر طافي أو النت مقطوع
@@ -65,13 +69,16 @@ const ResetPasswordPage = () => {
       icon={<LockReset />}
       title="Set a new password"
       subtitle="Choose a password with at least 6 characters"
+      error={error}
+      success={success}
     >
       <Box
         component="form"
         onSubmit={onSubmit}
         noValidate
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
+        {/* الحقول تطلع وحدة ورا الثانية */}
+        <AuthFields>
         {/* PasswordField فيه زر العين: يظهر الباسورد أو يخفيه */}
         <PasswordField
           inputRef={passwordRef}
@@ -86,10 +93,18 @@ const ResetPasswordPage = () => {
           name="confirmPassword"
           autoComplete="new-password"
         />
-        {error && <Alert severity="error">{error}</Alert>}
-        <ShimmerButton type="submit" size="large" disabled={loading}>
-          {loading ? "Saving…" : "Reset password"}
+        <AuthAlert severity="error" message={error} />
+        <ShimmerButton
+          type="submit"
+          size="large"
+          fullWidth
+          disabled={loading || success}
+          aria-busy={loading}
+          startIcon={loading ? <CircularProgress size={18} color="inherit" thickness={5} /> : undefined}
+        >
+          {success ? "Password updated!" : loading ? "Saving…" : "Reset password"}
         </ShimmerButton>
+        </AuthFields>
       </Box>
     </AuthShell>
   );

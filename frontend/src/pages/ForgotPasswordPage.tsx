@@ -1,10 +1,11 @@
-import { Alert, Box, Button, TextField } from "@mui/material";
+import { Box, Button, CircularProgress, TextField } from "@mui/material";
 import LockReset from "@mui/icons-material/LockReset";
 import { useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { BASE_URL } from "../constants/baseUrl";
 import AuthShell from "../components/ui/AuthShell";
 import ShimmerButton from "../components/ui/ShimmerButton";
+import { AuthAlert, AuthFields } from "../components/ui/AuthFields";
 
 const ForgotPasswordPage = () => {
   const emailRef = useRef<HTMLInputElement>(null);
@@ -56,14 +57,18 @@ const ForgotPasswordPage = () => {
       icon={<LockReset />}
       title="Forgot your password?"
       subtitle="Enter your email and we will send you a reset link"
+      error={error}
+      // لما ينرسل الرابط: الأيقونة تصير صح خضراء
+      success={!!message}
     >
       {/* فورم حقيقي، فزر Enter يرسل بعد */}
       <Box
         component="form"
         onSubmit={onSubmit}
         noValidate
-        sx={{ display: "flex", flexDirection: "column", gap: 2 }}
       >
+        {/* الحقول تطلع وحدة ورا الثانية */}
+        <AuthFields>
         <TextField
           inputRef={emailRef}
           label="Email"
@@ -73,14 +78,22 @@ const ForgotPasswordPage = () => {
           autoFocus
         />
         {/* أخضر للنجاح، أحمر للخطأ */}
-        {message && <Alert severity="success">{message}</Alert>}
-        {error && <Alert severity="error">{error}</Alert>}
-        <ShimmerButton type="submit" size="large" disabled={loading}>
+        <AuthAlert severity="success" message={message} />
+        <AuthAlert severity="error" message={error} />
+        <ShimmerButton
+          type="submit"
+          size="large"
+          fullWidth
+          disabled={loading}
+          aria-busy={loading}
+          startIcon={loading ? <CircularProgress size={18} color="inherit" thickness={5} /> : undefined}
+        >
           {loading ? "Sending…" : "Send reset link"}
         </ShimmerButton>
-        <Button component={RouterLink} to="/login" color="inherit">
+        <Button component={RouterLink} to="/login" color="inherit" fullWidth>
           Back to login
         </Button>
+        </AuthFields>
       </Box>
     </AuthShell>
   );

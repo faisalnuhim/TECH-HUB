@@ -5,7 +5,17 @@ export const getTheme = (mode: PaletteMode) =>
     palette: {
       mode,
       primary: { main: mode === "light" ? "#111111" : "#ffffff" },
-      secondary: { main: "#2563eb" },
+      // في الداكن نفتّح الأزرق شوي عشان النص الأزرق يكون مقروء على الأسود
+      // (التدرج حق البراند ما تغيّر، هذا بس لون "secondary" في الثيم)
+      secondary:
+        mode === "light"
+          ? { main: "#2563eb" }
+          : { main: "#60a5fa", contrastText: "#0a0a0a" },
+      // ألوان الحالات في الفاتح: أغمق من ألوان MUI الافتراضية عشان الكلام الأبيض فوقها يكون مقروء
+      ...(mode === "light" && {
+        warning: { main: "#b45309" },
+        info: { main: "#0369a1" },
+      }),
       background: {
         default: mode === "light" ? "#fafafa" : "#0a0a0a",
         paper: mode === "light" ? "#ffffff" : "#141414",
@@ -32,6 +42,8 @@ export const getTheme = (mode: PaletteMode) =>
       MuiCssBaseline: {
         styleOverrides: {
           // clip يمنع السكرول الأفقي بدون ما يخرب position: sticky
+          // (على html و body الاثنين، عشان الجوال ما يوسّع الصفحة لو شي طلع برا)
+          html: { overflowX: "clip" },
           body: {
             overflowX: "clip",
             // تبديل ناعم بين الفاتح والداكن (لو المتصفح ما يدعم View Transitions)
@@ -44,6 +56,17 @@ export const getTheme = (mode: PaletteMode) =>
           "::view-transition-old(root), ::view-transition-new(root)": {
             animation: "none",
             mixBlendMode: "normal",
+          },
+        },
+      },
+      // اللمعة حق الهياكل الرمادية تقف لو المستخدم طالب حركة أقل
+      MuiSkeleton: {
+        styleOverrides: {
+          root: {
+            "@media (prefers-reduced-motion: reduce)": {
+              animation: "none",
+              "&::after": { animation: "none", display: "none" },
+            },
           },
         },
       },
