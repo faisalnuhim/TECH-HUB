@@ -65,7 +65,8 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
     fetchCart();
   }, [token]);
 
-  const addItemToCart = async (productId: string) => {
+  // ترجع true لو السيرفر أكد الإضافة، و false لو فشلت
+  const addItemToCart = async (productId: string): Promise<boolean> => {
     try {
       const response = await fetch(`${BASE_URL}/cart/items`, {
         method: "POST",
@@ -83,7 +84,7 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
         // نفس الفكرة: نعرض السبب ونوقف
         const data = await response.json();
         setError(typeof data === "string" ? data : data.message);
-        return;
+        return false;
       }
 
       const cart = await response.json();
@@ -114,8 +115,10 @@ const CartProvider: FC<PropsWithChildren> = ({ children }) => {
 
       setCartItems([...cartItemsMapped]);
       setTotalAmount(cart.totalAmount);
+      return true;
     } catch (error) {
       console.error(error);
+      return false;
     }
   };
 

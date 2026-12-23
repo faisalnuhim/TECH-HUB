@@ -4,7 +4,8 @@ import type { CartItem } from "../../types/CartItem";
 interface CartContextType {
     cartItems:CartItem[];
     totalAmount: number;
-    addItemToCart: (productId: string) => void;
+    // true = السيرفر أكد الإضافة، false = فشلت (والخطأ يطلع في الرسالة الحمراء)
+    addItemToCart: (productId: string) => Promise<boolean>;
     updateItemInCart: (productId: string, quantity: number) => void;
     removeItemFromCart: (productId: string) => void;
     clearCart: () => void
@@ -15,7 +16,7 @@ interface CartContextType {
 export const CartContext = createContext<CartContextType>({
     cartItems: [],
     totalAmount: 0,
-    addItemToCart: () => {},
+    addItemToCart: async () => false,
     updateItemInCart: () => {},
     removeItemFromCart: () => {},
     clearCart: () => {},

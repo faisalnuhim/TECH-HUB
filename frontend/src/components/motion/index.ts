@@ -11,3 +11,5 @@ export { default as MagneticButton } from "./MagneticButton";
 export { default as TiltCard } from "./TiltCard";
 export { default as CountUp } from "./CountUp";
 export { default as SrOnly } from "./SrOnly";
+export { default as RollingNumber } from "./RollingNumber";
+export { default as Confetti } from "./Confetti";
