@@ -77,7 +77,7 @@ const LoginPage = () => {
     <AuthShell
       icon={<LockOutlined />}
       title="Welcome back"
-      subtitle="Login to your Tech Hub account"
+      subtitle="Login to your Tech Faisal account"
       error={error}
       success={success}
     >

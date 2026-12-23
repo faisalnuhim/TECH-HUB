@@ -84,6 +84,8 @@ const Curtain = ({ layer, kind }: { layer: 0 | 1; kind: TransitionKind }) => (
       }}
     />
     {layer === 1 && (
+      // اللوقو واسم الموقع في نص الستارة
+      <Box sx={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 1.5 }}>
       <Box
         sx={{
           position: "relative",
@@ -98,6 +100,19 @@ const Curtain = ({ layer, kind }: { layer: 0 | 1; kind: TransitionKind }) => (
         }}
       >
         <Bolt sx={{ fontSize: 36 }} />
+      </Box>
+      <Box
+        component="span"
+        sx={{
+          color: "#fff",
+          fontWeight: 800,
+          letterSpacing: "-0.02em",
+          fontSize: { xs: "1.5rem", sm: "1.9rem" },
+          whiteSpace: "nowrap",
+        }}
+      >
+        Tech Faisal
+      </Box>
       </Box>
     )}
   </motion.div>

@@ -121,7 +121,7 @@ const ScrollStory = () => {
     <Box
       ref={ref}
       component="section"
-      aria-label="Why Tech Hub"
+      aria-label="Why Tech Faisal"
       sx={{ position: "relative", height: { xs: "240vh", md: "300vh" } }}
     >
       <Box

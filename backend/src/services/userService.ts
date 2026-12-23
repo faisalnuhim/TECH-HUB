@@ -7,6 +7,11 @@ import jwt from "jsonwebtoken";
 import { orderModel } from "../models/orderModle.js";
 import crypto from "crypto";
 import { sendEmail } from "../utils/sendEmail.js";
+import { renderResetPasswordEmail } from "../utils/resetPasswordEmail.js";
+
+// كم دقيقة يبقى رابط استعادة الباسورد صالح
+// (رقم واحد للصلاحية وللكلام اللي في الإيميل، عشان ما يختلفون)
+const RESET_LINK_MINUTES = 15;
 
 interface RegisterParams {
   firstName: string;
@@ -143,18 +148,23 @@ export const forgotPassword = async ({ email }: { email: string }) => {
     .update(resetToken)
     .digest("hex");
   // الكود صالح 15 دقيقة بس
-  user.resetPasswordExpires = new Date(Date.now() + 15 * 60 * 1000);
+  user.resetPasswordExpires = new Date(Date.now() + RESET_LINK_MINUTES * 60 * 1000);
   await user.save();
 
   // الرابط يفتح صفحة في الفرونت ومعه الكود
   const resetUrl = `${process.env.CLIENT_URL}/reset-password/${resetToken}`;
 
+  // نفس قالب إيميلات الموقع
+  const resetEmail = renderResetPasswordEmail({
+    firstName: user.firstName,
+    resetUrl,
+    minutes: RESET_LINK_MINUTES,
+    clientUrl: process.env.CLIENT_URL,
+  });
   await sendEmail({
     to: user.email,
-    subject: "Reset your password",
-    html: `<p>Hi ${user.firstName},</p>
-           <p>Click the link below to reset your password (valid for 15 minutes):</p>
-           <a href="${resetUrl}">${resetUrl}</a>`,
+    subject: resetEmail.subject,
+    html: resetEmail.html,
   });
 
   return { data: { message }, statusCode: 200 };

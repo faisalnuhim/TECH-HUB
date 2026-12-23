@@ -81,7 +81,7 @@ const RegisterPage = () => {
     <AuthShell
       icon={<PersonAddOutlined />}
       title="Create your account"
-      subtitle="Join Tech Hub and start shopping"
+      subtitle="Join Tech Faisal and start shopping"
       error={error}
       success={success}
     >

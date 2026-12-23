@@ -11,7 +11,7 @@ import { useMotionPrefs } from "../motion/useMotionPrefs";
 import { StaggerGroup, StaggerItem } from "./motion";
 
 // فوتر مستوحى من "Motion Footer" في 21st.dev:
-// كلمة TECH HUB كبيرة تكبر وتطلع كل ما قربت من آخر الصفحة
+// كلمة TECH FAISAL كبيرة تكبر وتطلع كل ما قربت من آخر الصفحة
 // السنة نحسبها مرة وحدة
 const YEAR = new Date().getFullYear();
 
@@ -61,7 +61,7 @@ const Footer = () => {
             <StaggerItem>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                 <Bolt sx={{ color: "secondary.main" }} />
-                <Typography sx={{ fontWeight: 700 }}>Tech Hub</Typography>
+                <Typography sx={{ fontWeight: 700 }}>Tech Faisal</Typography>
               </Box>
             </StaggerItem>
             <StaggerItem>
@@ -102,7 +102,7 @@ const Footer = () => {
             </StaggerItem>
             <StaggerItem>
               <Typography variant="body2" color="text.secondary">
-                © {YEAR} Tech Hub. All rights reserved.
+                © {YEAR} Tech Faisal. All rights reserved.
               </Typography>
             </StaggerItem>
           </Box>
@@ -126,7 +126,8 @@ const Footer = () => {
             fontWeight: 800,
             letterSpacing: "-0.05em",
             lineHeight: 0.8,
-            fontSize: "clamp(3.5rem, 17vw, 15rem)",
+            // الحجم حسب عرض الشاشة عشان "TECH FAISAL" (11 حرف) تكفي حتى في 320px
+            fontSize: "clamp(2.4rem, 13.5vw, 12rem)",
             background: brandGradient,
             WebkitBackgroundClip: "text",
             backgroundClip: "text",
@@ -136,7 +137,7 @@ const Footer = () => {
             mb: "-0.08em",
           }}
         >
-          TECH HUB
+          TECH FAISAL
         </Box>
       </motion.div>
     </Box>

@@ -211,13 +211,13 @@ function Navbar() {
           })}
         >
           <Container maxWidth="lg">
-            {/* في الجوالات الصغيرة (320px) نصغّر المسافات عشان زر Login ما يطلع برا */}
-            <Toolbar disableGutters sx={{ minHeight: 72, gap: { xs: 1, sm: 2 } }}>
+            {/* في الجوالات الصغيرة (320px) نصغّر المسافات عشان الاسم وزر Login يكفون */}
+            <Toolbar disableGutters sx={{ minHeight: 72, gap: { xs: 0.5, sm: 2 } }}>
               {/* اللوقو: البرق يلف شوي عند المرور */}
               <Box
                 component="button"
                 onClick={() => navigate("/")}
-                aria-label="Tech Hub home"
+                aria-label="Tech Faisal home"
                 sx={{
                   display: "flex",
                   alignItems: "center",
@@ -255,8 +255,16 @@ function Navbar() {
                 >
                   <Bolt fontSize="small" />
                 </Box>
-                <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                  Tech Hub
+                {/* الاسم أطول من قبل، فنصغّره شوي في الجوال عشان يكفي في 320px */}
+                <Typography
+                  variant="h6"
+                  sx={{
+                    fontWeight: 700,
+                    whiteSpace: "nowrap",
+                    fontSize: { xs: "1.05rem", sm: "1.25rem" },
+                  }}
+                >
+                  Tech Faisal
                 </Typography>
               </Box>
 
@@ -447,7 +455,11 @@ function Navbar() {
                   >
                     Sign up
                   </Button>
-                  <ShimmerButton onClick={() => navigate("/login")}>
+                  <ShimmerButton
+                    onClick={() => navigate("/login")}
+                    // في الجوال حشوة أصغر عشان يكفي جنب الاسم
+                    sx={{ px: { xs: 1.75, sm: 2.5 } }}
+                  >
                     Login
                   </ShimmerButton>
                 </Box>

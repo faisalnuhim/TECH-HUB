@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { SITE_NAME } from "./emailLayout.js";
 
 interface SendEmailParams {
   to: string;      // لمين نرسل
@@ -18,7 +19,8 @@ export const sendEmail = async ({ to, subject, html }: SendEmailParams) => {
   });
 
   await transporter.sendMail({
-    from: `"Tech Hub" <${process.env.EMAIL_USER}>`,
+    // اسم المرسل اللي يطلع للزبون
+    from: `"${SITE_NAME}" <${process.env.EMAIL_USER}>`,
     to,
     subject,
     html,
