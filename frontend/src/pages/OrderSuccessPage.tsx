@@ -166,7 +166,7 @@ const OrderSuccessPage = () => {
           <StaggerItem>
             <Box sx={{ display: "flex", gap: 2, justifyContent: "center", flexWrap: "wrap" }}>
               <MagneticButton>
-                <ShimmerButton size="large" onClick={() => navigate("/my-orders")}>
+                <ShimmerButton size="large" onClick={() => navigate("/my-orders")} data-preload="/my-orders">
                   View my orders
                 </ShimmerButton>
               </MagneticButton>

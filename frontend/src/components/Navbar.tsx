@@ -279,6 +279,7 @@ function Navbar() {
                       key={l.to}
                       color="inherit"
                       onClick={() => navigate(l.to)}
+                      data-preload={l.to}
                       aria-current={l.active ? "page" : undefined}
                       sx={{
                         position: "relative",
@@ -339,6 +340,7 @@ function Navbar() {
                 <IconButton
                   aria-label={`cart, ${cartCount} items`}
                   onClick={() => navigate("/cart")}
+                  data-preload="/cart"
                   sx={pressSx}
                 >
                   <Badge
@@ -423,7 +425,7 @@ function Navbar() {
                       </ListItemIcon>
                       Shop
                     </MenuItem>
-                    <MenuItem onClick={handleMyOrders}>
+                    <MenuItem onClick={handleMyOrders} data-preload="/my-orders">
                       <ListItemIcon>
                         <ReceiptLong fontSize="small" />
                       </ListItemIcon>
@@ -431,7 +433,7 @@ function Navbar() {
                     </MenuItem>
                     {/* يظهر للأدمن بس */}
                     {isAdmin && (
-                      <MenuItem onClick={handleAdmin}>
+                      <MenuItem onClick={handleAdmin} data-preload="/admin/products">
                         <ListItemIcon>
                           <AdminPanel fontSize="small" />
                         </ListItemIcon>
@@ -451,12 +453,14 @@ function Navbar() {
                   <Button
                     color="inherit"
                     onClick={() => navigate("/register")}
+                    data-preload="/register"
                     sx={{ display: { xs: "none", sm: "inline-flex" }, ...pressSx }}
                   >
                     Sign up
                   </Button>
                   <ShimmerButton
                     onClick={() => navigate("/login")}
+                    data-preload="/login"
                     // في الجوال حشوة أصغر عشان يكفي جنب الاسم
                     sx={{ px: { xs: 1.75, sm: 2.5 } }}
                   >

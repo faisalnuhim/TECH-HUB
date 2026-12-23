@@ -29,6 +29,8 @@ import { useMotionPrefs } from "../motion/useMotionPrefs";
 import type { Product } from "../types/Product";
 import { groupProducts, matchesSearch } from "../utils/groupProducts";
 import { BASE_URL } from "../constants/baseUrl";
+import { pages } from "../routes/pages";
+import { preloadWhenIdle } from "../routes/preload";
 
 // كلمات الشريط المتحرك لو المنتجات ما فيها تصنيفات كفاية
 const DEFAULT_MARQUEE = ["Laptops", "Phones", "Audio", "Gaming", "Accessories"];
@@ -71,6 +73,9 @@ const HomePage = () => {
     };
     fetchData();
   }, []);
+
+  // وقت فراغ المتصفح: ننزّل صفحة المنتج والسلة، فأول ضغطة تفتحهم على طول
+  useEffect(() => preloadWhenIdle([pages.product, pages.cart]), []);
 
   // نجمع التصنيفات من المنتجات نفسها، و Set تشيل المكرر
   const categories = [

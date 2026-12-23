@@ -3,7 +3,8 @@ import Container from "@mui/material/Container";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
 import { useCart } from "../context/Cart/CartContext";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { preloadPath } from "../routes/preload";
 import { BASE_URL } from "../constants/baseUrl";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/Auth/AutchContext";
@@ -42,6 +43,9 @@ const CheckoutPage = () => {
   const refs = { phone: phoneRef, city: cityRef, address: addressRef };
 
   const navigate = useNavigate();
+
+  // صفحة النجاح تنزل من الحين، عشان تطلع على طول بعد الدفع
+  useEffect(() => preloadPath("/order-success"), []);
 
   const shakeDetails = () => {
     if (reduce || !detailsScope.current) return;

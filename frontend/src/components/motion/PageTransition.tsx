@@ -1,8 +1,11 @@
 import Box from "@mui/material/Box";
 import Bolt from "@mui/icons-material/Bolt";
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, type ReactNode } from "react";
+import { Suspense, use, useEffect, type ReactNode } from "react";
 import { Routes, useLocation } from "react-router-dom";
+import { useAuth } from "../../context/Auth/AutchContext";
+import { pageFor, trackPageWait } from "../../routes/pages";
+import { PageFallback } from "../PageLoading";
 import { brandGradient } from "../../motion/tokens";
 import {
   curtainVariants,
@@ -17,6 +20,18 @@ import { useMotionPrefs } from "../../motion/useMotionPrefs";
 const PageTransition = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
   const { reduce } = useMotionPrefs();
+  const { isAuthenticated, isAdmin } = useAuth();
+
+  // ملف الصفحة الجديدة لسه ما نزل؟ ننتظره هنا، قبل الانتقال.
+  // التنقل يصير داخل startTransition، فـ React يخلي الصفحة الحالية على الشاشة
+  // لين يوصل الملف، وبعدها الخروج والستارة يشتغلون عادي (ونفس الشي مع Back و Forward).
+  // pageFor ترجع null للصفحات اللي ما يقدر يفتحها، فملفات الأدمن ما تنزل لغير الأدمن
+  const page = pageFor(location.pathname, { isAuthenticated, isAdmin });
+  if (page && !page.isLoaded()) {
+    const loading = page.load();
+    trackPageWait(loading);
+    use(loading); // لو فشل التنزيل، الخطأ يروح لـ PageErrorBoundary
+  }
   // نوع الانتقال يجي مع الرابط: "shared" من كرت المنتج، "calm" بين صفحات الأدمن
   const requested = (location.state as { transition?: string } | null)?.transition;
   // "variant" (تبديل نسخة المنتج) نعامله مثل "calm"، عشان الستارة ما تتحرك أبداً
@@ -60,7 +75,10 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
         {/* الصفحة نفسها: تتلاشى وتنزلق وتصغر شوي */}
         <motion.main variants={pageVariants(reduce)} custom={kind}>
           {/* نعطي Routes الرابط "المجمّد"، عشان الصفحة الطالعة تبقى نفسها لين تختفي */}
-          <Routes location={location}>{children}</Routes>
+          {/* احتياط بس: الملف نازل قبل ما نوصل هنا، فهذا ما يطلع عادةً */}
+          <Suspense fallback={<PageFallback />}>
+            <Routes location={location}>{children}</Routes>
+          </Suspense>
         </motion.main>
       </motion.div>
     </AnimatePresence>

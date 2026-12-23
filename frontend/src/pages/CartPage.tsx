@@ -301,7 +301,7 @@ const CartPage = () => {
                       itemsCount={cartItems.reduce((n, i) => n + i.quantity, 0)}
                       total={totalAmount}
                     >
-                      <ShimmerButton fullWidth size="large" onClick={() => navigate("/checkout")}>
+                      <ShimmerButton fullWidth size="large" onClick={() => navigate("/checkout")} data-preload="/checkout">
                         Go to checkout
                       </ShimmerButton>
                     </OrderSummary>

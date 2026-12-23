@@ -538,7 +538,7 @@ const ProductPage = () => {
                             <Add />
                           </IconButton>
                         </Box>
-                        <ShimmerButton size="large" onClick={() => navigate("/cart")}>
+                        <ShimmerButton size="large" onClick={() => navigate("/cart")} data-preload="/cart">
                           Go to cart
                         </ShimmerButton>
                       </Box>
