@@ -1,6 +1,13 @@
 import express from "express";
-import { getAllproducts, getProductById } from "../services/productService.js";
-
+import {
+  getAllproducts,
+  getProductById,
+  createProduct,
+  updateProduct,
+  deleteProduct,
+} from "../services/productService.js";
+import validateJWT from "../middlewares/validateJWT.js";
+import validateAdmin from "../middlewares/validateAdmin.js";
 const router = express.Router();
 
 router.get("/", async (request, response) => {
@@ -21,6 +28,39 @@ router.get("/:id", async (request, response) => {
       return;
     }
     response.status(200).json(product);
+  } catch (err) {
+    response.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// إضافة منتج
+router.post("/", validateJWT, validateAdmin, async (request, response) => {
+  try {
+    const { statusCode, data } = await createProduct(request.body);
+    response.status(statusCode).json(data);
+  } catch (err) {
+    response.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// تعديل منتج
+router.put("/:id", validateJWT, validateAdmin, async (request, response) => {
+  try {
+    const { statusCode, data } = await updateProduct(
+      String(request.params.id),
+      request.body,
+    );
+    response.status(statusCode).json(data);
+  } catch (err) {
+    response.status(500).json({ message: "Something went wrong" });
+  }
+});
+
+// حذف منتج
+router.delete("/:id", validateJWT, validateAdmin, async (request, response) => {
+  try {
+    const { statusCode, data } = await deleteProduct(String(request.params.id));
+    response.status(statusCode).json(data);
   } catch (err) {
     response.status(500).json({ message: "Something went wrong" });
   }

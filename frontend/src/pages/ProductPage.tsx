@@ -32,9 +32,13 @@ const ProductPage = () => {
 
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
+  // رقم الصورة المختارة، و0 = الأولى
+  const [selected, setSelected] = useState(0);
 
   // نجيب المنتج من السيرفر أول ما تفتح الصفحة
   useEffect(() => {
+    // منتج جديد: نرجع للصورة الأولى
+    setSelected(0);
     const fetchProduct = async () => {
       try {
         const response = await fetch(`${BASE_URL}/product/${id}`);
@@ -84,6 +88,9 @@ const ProductPage = () => {
   // 3) المنتج موجود: نعرض تفاصيله
   const inStock = product.stock > 0;
 
+  // قائمة وحدة، والرئيسية أول وحدة فيها
+  const gallery = [product.image, ...(product.images ?? [])];
+
   // ندور المنتج في السلة (إذا مو موجود تكون undefined)
   const cartItem = cartItems.find((item) => item.productId === product._id);
 
@@ -115,7 +122,7 @@ const ProductPage = () => {
           <Grid size={{ xs: 12, md: 6 }}>
             <Box
               component="img"
-              src={product.image}
+              src={gallery[selected]}
               alt={product.title}
               sx={{
                 width: "100%",
@@ -125,6 +132,39 @@ const ProductPage = () => {
                 bgcolor: "action.hover",
               }}
             />
+
+            {/* الصور المصغّرة: تظهر بس إذا فيه أكثر من صورة */}
+            {gallery.length > 1 && (
+              <Box sx={{ display: "flex", gap: 1.5, mt: 2, flexWrap: "wrap" }}>
+                {gallery.map((src, index) => (
+                  <Box
+                    key={index}
+                    component="button"
+                    aria-label={`Show image ${index + 1}`}
+                    onClick={() => setSelected(index)}
+                    sx={{
+                      width: 76,
+                      height: 76,
+                      p: 0,
+                      cursor: "pointer",
+                      overflow: "hidden",
+                      borderRadius: 2,
+                      bgcolor: "action.hover",
+                      // المختارة عليها إطار أزرق، والباقي إطار خفيف
+                      border: 2,
+                      borderColor: index === selected ? "secondary.main" : "divider",
+                    }}
+                  >
+                    <Box
+                      component="img"
+                      src={src}
+                      alt=""
+                      sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                    />
+                  </Box>
+                ))}
+              </Box>
+            )}
           </Grid>
 
           {/* المعلومات */}

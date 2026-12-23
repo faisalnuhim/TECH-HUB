@@ -86,6 +86,7 @@ export const login = async ({ email, password }: loginParams) => {
           lastName: findUser.lastName,
         }),
         firstName: findUser.firstName,
+        isAdmin: findUser.isAdmin,
       },
       statusCode: 200,
     };

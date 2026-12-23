@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { productModel } from "../models/productModel.js";
+import { syncProductInCarts } from "./cartService.js";
 
 export const getAllproducts = async () => {
   return await productModel.find();
@@ -61,4 +62,86 @@ export const seedInitialproducts = async () => {
   } catch (err) {
     console.error("cannot see database", err);
   }
+};
+
+// تشيّك البيانات: ترجع رسالة الخطأ، أو نص فاضي إذا كل شي تمام
+const checkProduct = ({ title, image, images = [], price, stock }: any) => {
+  if (typeof title !== "string" || !title.trim()) return "Please enter a title";
+  if (typeof image !== "string" || !image.trim())
+    return "Please enter an image link";
+  if (!Number.isFinite(price) || price <= 0) return "Price must be more than 0";
+  // المخزون لازم رقم صحيح، يعني 1.5 ما ينفع
+  if (!Number.isInteger(stock) || stock < 0) return "Stock must be 0 or more";
+  // some = هل فيه ولو رابط واحد غلط؟
+  if (
+    !Array.isArray(images) ||
+    images.some((i) => typeof i !== "string" || !i.trim())
+  )
+    return "Please check the extra image links";
+  return "";
+};
+
+// إضافة منتج جديد
+export const createProduct = async (body: any) => {
+  const error = checkProduct(body);
+  if (error) return { data: { message: error }, statusCode: 400 };
+
+  // ناخذ الحقول اللي نعرفها بس
+  const {
+    title,
+    image,
+    images = [],
+    price,
+    stock,
+    description = "",
+    category = "",
+  } = body;
+  const product = await productModel.create({
+    title,
+    image,
+    images,
+    price,
+    stock,
+    description,
+    category,
+  });
+  return { data: product, statusCode: 201 }; // 201 = انضاف شي جديد
+};
+
+// تعديل منتج
+export const updateProduct = async (id: string, body: any) => {
+  const error = checkProduct(body);
+  if (error) return { data: { message: error }, statusCode: 400 };
+
+  const product = await getProductById(id);
+  if (!product)
+    return { data: { message: "Product not found" }, statusCode: 404 };
+
+  const {
+    title,
+    image,
+    images = [],
+    price,
+    stock,
+    description = "",
+    category = "",
+  } = body;
+  product.set({ title, image, images, price, stock, description, category });
+  await product.save();
+
+  // نحدّث السعر في سلات الناس
+  await syncProductInCarts(id, price);
+  return { data: product, statusCode: 200 };
+};
+
+// حذف منتج
+export const deleteProduct = async (id: string) => {
+  const product = await getProductById(id);
+  if (!product)
+    return { data: { message: "Product not found" }, statusCode: 404 };
+
+  await product.deleteOne();
+  // نشيله من سلات الناس
+  await syncProductInCarts(id, null);
+  return { data: { message: "Product deleted" }, statusCode: 200 };
 };

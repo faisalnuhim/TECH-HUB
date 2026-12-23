@@ -7,6 +7,7 @@ export interface IProduct extends Document {
   stock: number;
   description: string;
   category: string;
+  images: string[];
 }
 
 const productSchema = new Schema<IProduct>({
@@ -16,6 +17,7 @@ const productSchema = new Schema<IProduct>({
   stock: { type: Number, required: true, default: 0, min: 0 },
   description: { type: String, default: "" }, // وصف المنتج
   category: { type: String, default: "" }, // التصنيف
+  images: { type: [String], default: [] }, // الصور الإضافية: قائمة روابط
 });
 
 export const productModel = mongoose.model<IProduct>("product", productSchema);

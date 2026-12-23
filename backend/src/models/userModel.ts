@@ -6,6 +6,7 @@ export interface IUser extends Document {
   lastName: string;
   email: string;
   password: string;
+  isAdmin: boolean;
   // كود استعادة كلمة المرور (نحفظه مشفّر) ووقت انتهائه
   resetPasswordToken?: string | undefined;
   resetPasswordExpires?: Date | undefined;
@@ -22,6 +23,8 @@ const userSchema = new Schema<IUser>({
     trim: true,
   },
   password: { type: String, required: true },
+  // هل اليوزر أدمن؟ أي حساب جديد يكون لا
+  isAdmin: { type: Boolean, default: false },
   // اختيارية، لأنها ما تنملأ إلا لما اليوزر يطلب استعادة
   resetPasswordToken: { type: String },
   resetPasswordExpires: { type: Date },

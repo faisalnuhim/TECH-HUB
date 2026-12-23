@@ -4,8 +4,9 @@ interface AuthContextType {
   username: string | null;
   token: string | null;
   isAuthenticated: boolean;
-  myOrders: any[],
-  login: (username: string, token: string) => void;
+  isAdmin: boolean; // هل اليوزر أدمن؟
+  myOrders: any[];
+  login: (username: string, token: string, isAdmin?: boolean) => void;
   logout: () => void;
   getMyOrders: () => void;
 }
@@ -15,9 +16,10 @@ export const AuthContext = createContext<AuthContextType>({
   token: null,
   login: () => {},
   isAuthenticated: false,
+  isAdmin: false, // القيمة الأولية: مو أدمن
   myOrders: [],
-  logout: () =>{},
-  getMyOrders: () =>{},
+  logout: () => {},
+  getMyOrders: () => {},
 });
 
 export const useAuth = () => useContext(AuthContext);

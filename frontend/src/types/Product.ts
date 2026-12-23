@@ -6,4 +6,5 @@ export interface Product {
   stock: number;
   description: string;
   category: string;
+  images: string[]; // الصور الإضافية
 }

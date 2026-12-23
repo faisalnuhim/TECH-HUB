@@ -1,9 +1,19 @@
-import { Alert, Box, Button, Container, Skeleton, Typography } from "@mui/material";
+import { Alert, Box, Button, Chip, Container, Skeleton, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { useAuth } from "../context/Auth/AutchContext";
 import AnimatedPage from "../components/AnimatedPage";
 import SpotlightCard from "../components/ui/SpotlightCard";
+
+// النص واللون لكل حالة
+const STATUS_INFO: Record<
+  string,
+  { label: string; color: "warning" | "info" | "success" }
+> = {
+  pending: { label: "Preparing", color: "warning" }, // برتقالي
+  shipped: { label: "Shipped", color: "info" }, // أزرق
+  delivered: { label: "Delivered", color: "success" }, // أخضر
+};
 
 const MyOrdersPage = () => {
   const { getMyOrders, myOrders } = useAuth();
@@ -53,7 +63,7 @@ const MyOrdersPage = () => {
         {/* كرت لكل طلب */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {!loading &&
-            myOrders.map(({ _id, address, orderItems, total, createdAt }) => (
+            myOrders.map(({ _id, address, orderItems, total, createdAt, status }) => (
               <SpotlightCard key={_id} sx={{ p: 3 }}>
                 <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>
                   <Box>
@@ -72,9 +82,18 @@ const MyOrdersPage = () => {
                       </Typography>
                     )}
                   </Box>
-                  <Typography sx={{ fontWeight: 700 }}>
-                    {total.toFixed(2)} SAR
-                  </Typography>
+                  <Box sx={{ textAlign: "right" }}>
+                    <Typography sx={{ fontWeight: 700 }}>
+                      {total.toFixed(2)} SAR
+                    </Typography>
+                    {/* إذا الحالة مو معروفة نعتبرها قيد التجهيز */}
+                    <Chip
+                      size="small"
+                      sx={{ mt: 0.5 }}
+                      label={(STATUS_INFO[status] ?? STATUS_INFO.pending).label}
+                      color={(STATUS_INFO[status] ?? STATUS_INFO.pending).color}
+                    />
+                  </Box>
                 </Box>
 
                 {/* منتجات الطلب */}

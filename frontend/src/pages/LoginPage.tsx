@@ -52,7 +52,7 @@ const LoginPage = () => {
       }
 
       // السيرفر صار يرجع object فيه التوكن والاسم
-      const { token, firstName } = await response.json();
+      const { token, firstName, isAdmin } = await response.json();
 
       if (!token) {
         setError("Incorrect token");
@@ -60,7 +60,7 @@ const LoginPage = () => {
       }
 
       // نحفظ الاسم بدل الإيميل عشان يظهر في الـ Navbar
-      login(firstName, token);
+      login(firstName, token, isAdmin);
       navigate("/");
     } catch {
       setError("Network error, please try again.");

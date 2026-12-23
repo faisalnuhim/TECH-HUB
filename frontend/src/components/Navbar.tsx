@@ -17,6 +17,7 @@ import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import { alpha } from "@mui/material/styles";
 import Bolt from "@mui/icons-material/Bolt";
+import AdminPanel from "@mui/icons-material/AdminPanelSettingsOutlined";
 import DarkMode from "@mui/icons-material/DarkModeOutlined";
 import LightMode from "@mui/icons-material/LightModeOutlined";
 import Logout from "@mui/icons-material/Logout";
@@ -31,7 +32,7 @@ import { useColorMode } from "../context/ColorMode/ColorModeProvider";
 import ShimmerButton from "./ui/ShimmerButton";
 
 function Navbar() {
-  const { username, isAuthenticated, logout } = useAuth();
+  const { username, isAuthenticated, isAdmin, logout } = useAuth();
   const { cartItems } = useCart();
   const { mode, toggleMode } = useColorMode();
   const [anchorElUser, setAnchorElUser] = React.useState<null | HTMLElement>(
@@ -45,9 +46,14 @@ function Navbar() {
     navigate("/my-orders");
     handleCloseUserMenu();
   };
-  
+
   const handleShop = () => {
     navigate("/");
+    handleCloseUserMenu();
+  };
+
+  const handleAdmin = () => {
+    navigate("/admin/products");
     handleCloseUserMenu();
   };
 
@@ -104,7 +110,7 @@ function Navbar() {
               Tech Hub
             </Typography>
           </Box>
-                    <Button
+          <Button
             color="inherit"
             onClick={() => navigate("/")}
             sx={{ display: { xs: "none", sm: "inline-flex" } }}
@@ -184,7 +190,7 @@ function Navbar() {
                   <Typography sx={{ fontWeight: 600 }}>{username}</Typography>
                 </Box>
                 <Divider />
-                                {/* يرجع لصفحة التسوق */}
+                {/* يرجع لصفحة التسوق */}
                 <MenuItem onClick={handleShop}>
                   <ListItemIcon>
                     <Storefront fontSize="small" />
@@ -197,6 +203,15 @@ function Navbar() {
                   </ListItemIcon>
                   My Orders
                 </MenuItem>
+                {/* يظهر للأدمن بس */}
+                {isAdmin && (
+                  <MenuItem onClick={handleAdmin}>
+                    <ListItemIcon>
+                      <AdminPanel fontSize="small" />
+                    </ListItemIcon>
+                    Admin
+                  </MenuItem>
+                )}
                 <MenuItem onClick={handleLogout}>
                   <ListItemIcon>
                     <Logout fontSize="small" />

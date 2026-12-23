@@ -1,6 +1,7 @@
 import { cartModel, type ICart, type ICartItem } from "../models/cartModel.js";
 import { orderModel, type IOrderItem } from "../models/orderModle.js";
 import { productModel } from "../models/productModel.js";
+import { sendOrderEmail } from "../utils/orderEmails.js";
 
 interface createCartForUser {
   userId: string;
@@ -252,7 +253,7 @@ export const checkout = async ({ userId, address }: Checkout) => {
     orderItems.push(orderItem);
   }
 
-    // نسجل هنا المنتجات اللي نقصنا مخزونها، عشان نقدر نرجعها لو صار شي
+  // نسجل هنا المنتجات اللي نقصنا مخزونها، عشان نقدر نرجعها لو صار شي
   const reserved: ICartItem[] = [];
 
   for (const item of cart.items) {
@@ -286,5 +287,33 @@ export const checkout = async ({ userId, address }: Checkout) => {
   cart.status = "completed";
   await cart.save();
 
+  void sendOrderEmail(order);
+
   return { data: order, statusCode: 200 };
+};
+
+// newPrice = السعر الجديد، أو null إذا المنتج انحذف
+export const syncProductInCarts = async (
+  productId: string,
+  newPrice: number | null,
+) => {
+  // نجيب كل السلات المفتوحة اللي فيها هذا المنتج
+  const carts = await cartModel.find({
+    status: "active",
+    "items.product": productId as any,
+  });
+
+  for (const cart of carts) {
+    if (newPrice === null) {
+      // المنتج انحذف: نشيله من السلة
+      cart.items = cart.items.filter((p) => p.product.toString() !== productId);
+    } else {
+      // السعر تغير: نحط الجديد
+      const item = cart.items.find((p) => p.product.toString() === productId);
+      if (item) item.unitPrice = newPrice;
+    }
+    // نحسب المجموع من جديد
+    cart.totalAmount = calculateCartTotalItems({ cartItems: cart.items });
+    await cart.save();
+  }
 };

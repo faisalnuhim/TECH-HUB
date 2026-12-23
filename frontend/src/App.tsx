@@ -15,6 +15,9 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import ProductPage from "./pages/ProductPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import AdminRoute from "./components/AdminRoute";
+import AdminProductsPage from "./pages/AdminProductsPage";
+import AdminOrdersPage from "./pages/AdminOrdersPage";
 
 function App() {
   return (
@@ -39,6 +42,11 @@ function App() {
               <Route path="/checkout" element={<CheckoutPage />} />
               <Route path="/order-success" element={<OrderSuccessPage />} />
               <Route path="/my-orders" element={<MyOrdersPage />} />
+            </Route>
+            {/* صفحات الأدمن بس */}
+            <Route element={<AdminRoute />}>
+              <Route path="/admin/products" element={<AdminProductsPage />} />
+              <Route path="/admin/orders" element={<AdminOrdersPage />} />
             </Route>
             {/* أي رابط غلط يوديه لصفحة 404 */}
             <Route path="*" element={<NotFoundPage />} />
