@@ -27,6 +27,7 @@ import DeleteOutline from "@mui/icons-material/DeleteOutlined";
 import { useAuth } from "../context/Auth/AutchContext";
 import ProductFormDialog from "../components/ProductFormDialog";
 import { BASE_URL } from "../constants/baseUrl";
+import { SUGGESTED_CATEGORIES } from "../constants/categories";
 import type { Product } from "../types/Product";
 
 // سطر الجدول بنسخة framer، عشان يدخل ويطلع ويتحرك لمكانه
@@ -124,7 +125,10 @@ const AdminProductsPage = () => {
             key={editing === "new" ? "new" : editing._id}
             product={editing === "new" ? null : editing}
             categories={[
-              ...new Set(products.map((p) => p.category).filter(Boolean)),
+              ...new Set([
+                ...products.map((p) => p.category).filter(Boolean),
+                ...SUGGESTED_CATEGORIES,
+              ]),
             ]}
             onClose={() => setEditing(null)}
             onSaved={handleSaved}

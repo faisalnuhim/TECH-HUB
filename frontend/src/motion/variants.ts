@@ -28,6 +28,25 @@ export type TransitionKind = "curtain" | "shared" | "calm";
 // نرسله مع الرابط: navigate(to, { state: CALM_TRANSITION })
 export const CALM_TRANSITION = { transition: "calm" } as const;
 
+// ===== التبديل بين نسخ المنتج (السعة واللون) =====
+// ما نبي انتقال صفحة أبداً: نفس الصفحة تبقى وتتبدل بياناتها بس.
+// PageTransition يغير الصفحة لما يتغير "مفتاحها" (عادة الرابط)،
+// فنرسل مع الرابط الجديد مفتاح الصفحة الحالية، عشان يبقى نفسه
+type LocationLike = { pathname: string; state: unknown };
+
+export const routeKeyOf = ({ pathname, state }: LocationLike) => {
+  const s = state as { transition?: unknown; routeKey?: unknown } | null;
+  return s?.transition === "variant" && typeof s.routeKey === "string"
+    ? s.routeKey
+    : pathname;
+};
+
+// navigate(to, { replace: true, state: variantState(location) })
+export const variantState = (from: LocationLike) => ({
+  transition: "variant",
+  routeKey: routeKeyOf(from),
+});
+
 // الصفحة: تختفي وتطلع لفوق شوي، والجديدة تدخل من تحت وتكبر شوي
 export const pageVariants = (reduce: boolean): Variants =>
   reduce

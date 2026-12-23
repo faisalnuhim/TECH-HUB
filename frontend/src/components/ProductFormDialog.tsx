@@ -7,7 +7,9 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  InputAdornment,
   TextField,
+  Typography,
 } from "@mui/material";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { motion, usePresence } from "framer-motion";
@@ -49,7 +51,16 @@ const ProductFormDialog = ({
     stock: String(product?.stock ?? ""),
     category: product?.category ?? "",
     description: product?.description ?? "",
+    // النسخ: اختيارية
+    variantGroup: product?.variantGroup ?? "",
+    storage: product?.storage ?? "",
+    color: product?.color ?? "",
+    colorHex: product?.colorHex ?? "",
   });
+
+  // لون الدائرة: فاضي أو مثل #1f1f21 (السيرفر يتأكد بعد)
+  const hex = form.colorHex.trim();
+  const hexInvalid = hex !== "" && !/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(hex);
 
   // دالة وحدة لكل الخانات: name يقول لنا أي خانة تغيرت
   const handleChange = (
@@ -66,6 +77,10 @@ const ProductFormDialog = ({
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
+    if (hexInvalid) {
+      setError("Color hex must be empty or like #1f1f21");
+      return;
+    }
     setLoading(true);
     try {
       // تعديل = PUT مع الـ id، إضافة = POST
@@ -243,6 +258,78 @@ const ProductFormDialog = ({
               value={form.description}
               onChange={handleChange}
             />
+
+            {/* ===== النسخ (السعة واللون): كلها اختيارية ===== */}
+            <Box component="section" aria-labelledby="variants-heading" sx={{ pt: 1 }}>
+              <Typography id="variants-heading" variant="subtitle1" component="h3" sx={{ fontWeight: 700 }}>
+                Variants
+              </Typography>
+              <Typography id="variants-hint" variant="body2" color="text.secondary">
+                Optional. Products with the same group are linked, so shoppers
+                can switch between their storage and color on the product page.
+              </Typography>
+            </Box>
+            <TextField
+              label="Group"
+              name="variantGroup"
+              placeholder="iphone-18-pro-max"
+              value={form.variantGroup}
+              onChange={handleChange}
+              slotProps={{ htmlInput: { "aria-describedby": "variants-hint" } }}
+            />
+            {/* في الجوال فوق بعض، وفي الكمبيوتر جنب بعض */}
+            <Box
+              sx={{
+                display: "grid",
+                gap: 2,
+                gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" },
+              }}
+            >
+              <TextField
+                label="Storage"
+                name="storage"
+                placeholder="256GB"
+                value={form.storage}
+                onChange={handleChange}
+              />
+              <TextField
+                label="Color"
+                name="color"
+                placeholder="Black"
+                value={form.color}
+                onChange={handleChange}
+              />
+              <TextField
+                label="Color hex"
+                name="colorHex"
+                placeholder="#1f1f21"
+                value={form.colorHex}
+                onChange={handleChange}
+                error={hexInvalid}
+                helperText={hexInvalid ? "Use a hex color like #1f1f21" : undefined}
+                slotProps={{
+                  input: {
+                    // دائرة صغيرة تعاين اللون
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <Box
+                          aria-hidden
+                          sx={{
+                            width: 18,
+                            height: 18,
+                            borderRadius: "50%",
+                            bgcolor: hex && !hexInvalid ? hex : "transparent",
+                            border: 1,
+                            borderColor: "divider",
+                            borderStyle: hex && !hexInvalid ? "solid" : "dashed",
+                          }}
+                        />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+              />
+            </Box>
             </AuthFields>
           </Box>
         </DialogContent>

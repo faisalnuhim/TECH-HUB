@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "nodemon"
+    "dev": "nodemon",
+    "seed:iphone18": "tsx ./src/scripts/seedIphone18ProMax.ts"
   },
   "keywords": [],
   "author": "",

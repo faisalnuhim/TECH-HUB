@@ -81,9 +81,52 @@ const checkProduct = ({ title, image, images = [], price, stock }: any) => {
   return "";
 };
 
+// حقول النسخ (السعة واللون): كلها اختيارية
+const VARIANT_FIELDS = ["variantGroup", "storage", "color", "colorHex"] as const;
+// #abc أو #aabbcc
+const HEX_COLOR = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+const checkVariant = (body: any) => {
+  for (const field of VARIANT_FIELDS) {
+    const value = body[field];
+    // ما انرسل = فاضي، وإذا انرسل لازم يكون نص قصير
+    if (value === undefined || value === null) continue;
+    if (typeof value !== "string") return `${field} must be text`;
+    if (value.trim().length > 60) return `${field} is too long`;
+  }
+  const hex = typeof body.colorHex === "string" ? body.colorHex.trim() : "";
+  if (hex && !HEX_COLOR.test(hex))
+    return "Color hex must be empty or like #1f1f21";
+  return "";
+};
+
+// ناخذ حقول النسخ من البيانات، والناقص يصير نص فاضي
+const pickVariant = (body: any) => {
+  const text = (value: unknown) =>
+    typeof value === "string" ? value.trim() : "";
+  return {
+    variantGroup: text(body.variantGroup),
+    storage: text(body.storage),
+    color: text(body.color),
+    colorHex: text(body.colorHex).toLowerCase(),
+  };
+};
+
+// نسخ المنتج: كل المنتجات اللي لها نفس المجموعة (والمنتج نفسه منها)
+// null = المنتج مو موجود، [] = المنتج ما له مجموعة
+export const getProductVariants = async (id: string) => {
+  const product = await getProductById(id);
+  if (!product) return null;
+  if (!product.variantGroup) return [];
+  return await productModel
+    .find({ variantGroup: product.variantGroup })
+    .select("_id title price stock image storage color colorHex")
+    .sort({ _id: 1 }); // ترتيب ثابت: الأقدم أول
+};
+
 // إضافة منتج جديد
 export const createProduct = async (body: any) => {
-  const error = checkProduct(body);
+  const error = checkProduct(body) || checkVariant(body);
   if (error) return { data: { message: error }, statusCode: 400 };
 
   // ناخذ الحقول اللي نعرفها بس
@@ -104,13 +147,14 @@ export const createProduct = async (body: any) => {
     stock,
     description,
     category,
+    ...pickVariant(body),
   });
   return { data: product, statusCode: 201 }; // 201 = انضاف شي جديد
 };
 
 // تعديل منتج
 export const updateProduct = async (id: string, body: any) => {
-  const error = checkProduct(body);
+  const error = checkProduct(body) || checkVariant(body);
   if (error) return { data: { message: error }, statusCode: 400 };
 
   const product = await getProductById(id);
@@ -126,7 +170,16 @@ export const updateProduct = async (id: string, body: any) => {
     description = "",
     category = "",
   } = body;
-  product.set({ title, image, images, price, stock, description, category });
+  product.set({
+    title,
+    image,
+    images,
+    price,
+    stock,
+    description,
+    category,
+    ...pickVariant(body),
+  });
   await product.save();
 
   // نحدّث السعر في سلات الناس

@@ -7,6 +7,7 @@ import { brandGradient } from "../../motion/tokens";
 import {
   curtainVariants,
   pageVariants,
+  routeKeyOf,
   type TransitionKind,
 } from "../../motion/variants";
 import { useMotionPrefs } from "../../motion/useMotionPrefs";
@@ -18,8 +19,13 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
   const { reduce } = useMotionPrefs();
   // نوع الانتقال يجي مع الرابط: "shared" من كرت المنتج، "calm" بين صفحات الأدمن
   const requested = (location.state as { transition?: string } | null)?.transition;
+  // "variant" (تبديل نسخة المنتج) نعامله مثل "calm"، عشان الستارة ما تتحرك أبداً
   const kind: TransitionKind =
-    requested === "shared" || requested === "calm" ? requested : "curtain";
+    requested === "shared" || requested === "calm"
+      ? requested
+      : requested === "variant"
+        ? "calm"
+        : "curtain";
 
   // نوقف رجوع المتصفح التلقائي للسكرول، لأنه يصير أثناء خروج الصفحة ويخربها
   useEffect(() => {
@@ -37,8 +43,9 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
       onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
     >
       {/* هذا الغلاف بدون transform، عشان الستارة (fixed) تكون على الشاشة كلها */}
+      {/* المفتاح = الرابط، إلا لما نبدل نسخة المنتج: يبقى نفسه فما فيه انتقال */}
       <motion.div
-        key={location.pathname}
+        key={routeKeyOf(location)}
         initial="initial"
         animate="enter"
         exit="exit"

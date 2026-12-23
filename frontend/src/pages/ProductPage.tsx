@@ -22,27 +22,36 @@ import {
   type PanInfo,
   type Variants,
 } from "framer-motion";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import AnimatedPage from "../components/AnimatedPage";
 import ShimmerButton from "../components/ui/ShimmerButton";
 import AddToCartButton from "../components/ui/AddToCartButton";
 import { StaggerGroup, StaggerItem } from "../components/motion";
 import RollingNumber from "../components/motion/RollingNumber";
+import SrOnly from "../components/motion/SrOnly";
+import VariantPicker from "../components/VariantPicker";
 import { BASE_URL } from "../constants/baseUrl";
 import { useAuth } from "../context/Auth/AutchContext";
 import { useCart } from "../context/Cart/CartContext";
 import { playSharedImageEntry } from "../motion/sharedImage";
 import { duration, ease, spring, stagger } from "../motion/tokens";
 import { useMotionPrefs } from "../motion/useMotionPrefs";
-import type { Product } from "../types/Product";
+import { variantState } from "../motion/variants";
+import type { Product, ProductVariant } from "../types/Product";
 
 // تبديل الصور حسب الاتجاه: التالية تدخل من اليمين، والسابقة من اليسار
+// dir = 0 يعني تبدلت نسخة المنتج (لون أو سعة): تلاشي بس، بدون انزلاق
 const slideVariants: Variants = {
-  enter: (dir: number) => ({ x: dir >= 0 ? "40%" : "-40%", opacity: 0, scale: 1.04 }),
+  enter: (dir: number) =>
+    dir === 0 ? { opacity: 0 } : { x: dir > 0 ? "40%" : "-40%", opacity: 0, scale: 1.04 },
   center: { x: "0%", opacity: 1, scale: 1 },
-  exit: (dir: number) => ({ x: dir >= 0 ? "-40%" : "40%", opacity: 0, scale: 0.98 }),
+  exit: (dir: number) =>
+    dir === 0 ? { opacity: 0 } : { x: dir > 0 ? "-40%" : "40%", opacity: 0, scale: 0.98 },
 };
+
+// نخلي المنتج اللي جبناه بدري (لما الماوس يمر على الخيار) صالح 30 ثانية
+const PREFETCH_MS = 30_000;
 
 // زر سهم فوق الصورة
 const arrowSx = (side: "left" | "right") => (t: Theme) => ({
@@ -62,42 +71,80 @@ const ProductPage = () => {
   // نقرأ id المنتج من الرابط: /product/الـ_id
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { isAuthenticated } = useAuth();
   const { cartItems, addItemToCart, updateItemInCart, removeItemFromCart } =
     useCart();
   const { reduce } = useMotionPrefs();
 
   const [product, setProduct] = useState<Product | null>(null);
+  // نسخ المنتج (نفس المجموعة)، و [] إذا ما له نسخ
+  const [variants, setVariants] = useState<ProductVariant[]>([]);
   const [loading, setLoading] = useState(true);
   // [رقم الصورة المختارة، اتجاه الحركة]: 0 = الأولى، 1 = رحنا للأمام، -1 = للخلف
   const [[selected, direction], setSlide] = useState<[number, number]>([0, 0]);
+  // جملة يقراها قارئ الشاشة لما تتبدل النسخة
+  const [announcement, setAnnouncement] = useState("");
+  const shownOnce = useRef(false);
 
-  // نجيب المنتج من السيرفر أول ما تفتح الصفحة
-  useEffect(() => {
-    // منتج جديد: نرجع للصورة الأولى
-    setSlide([0, 0]);
-    const fetchProduct = async () => {
-      try {
-        const response = await fetch(`${BASE_URL}/product/${id}`);
-        if (!response.ok) return; // مو موجود، فيبقى product = null
-        setProduct(await response.json());
-      } catch (err) {
+  // نجيب المنتج مرة وحدة حتى لو طلبناه بدري وبعدين ضغطنا عليه
+  const prefetched = useRef(new Map<string, { at: number; request: Promise<Product | null> }>());
+  const loadProduct = useCallback((productId: string) => {
+    const cached = prefetched.current.get(productId);
+    if (cached && performance.now() - cached.at < PREFETCH_MS) return cached.request;
+    const request = fetch(`${BASE_URL}/product/${productId}`)
+      .then((response) => (response.ok ? (response.json() as Promise<Product>) : null))
+      .catch((err) => {
         console.error(err);
-      } finally {
-        setLoading(false);
-      }
+        return null;
+      });
+    prefetched.current.set(productId, { at: performance.now(), request });
+    return request;
+  }, []);
+
+  // نجيب المنتج ونسخه أول ما تفتح الصفحة، ولما يتغير الـ id (تبديل النسخة).
+  // وقت التبديل يبقى المنتج القديم معروض لين يوصل الجديد، فالصفحة ما ترمش
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false; // لو ضغط خيار ثاني قبل ما يوصل هذا، نتجاهل الرد القديم
+
+    const productRequest = loadProduct(id).then((next) => {
+      prefetched.current.delete(id); // المرة الجاية نجيبه جديد
+      if (cancelled) return;
+      setProduct(next); // null = مو موجود
+      if (!next) return;
+      setSlide([0, 0]); // منتج جديد: نرجع للصورة الأولى
+      if (shownOnce.current) setAnnouncement(`${next.title}, ${next.price} SAR`);
+      shownOnce.current = true;
+    });
+
+    const variantsRequest = fetch(`${BASE_URL}/product/${id}/variants`)
+      .then((response) => (response.ok ? response.json() : []))
+      .then((list: unknown) => {
+        if (!cancelled) setVariants(Array.isArray(list) ? list : []);
+      })
+      // لو فشل نخلي القائمة اللي عندنا (نفس المجموعة غالباً)
+      .catch((err) => console.error(err));
+
+    // أول تحميل: الهيكل يبقى لين يوصل الاثنين، عشان الخيارات ما تطلع فجأة
+    Promise.allSettled([productRequest, variantsRequest]).then(() => {
+      if (!cancelled) setLoading(false);
+    });
+    return () => {
+      cancelled = true;
     };
-    fetchProduct();
-  }, [id]);
+  }, [id, loadProduct]);
 
   // أول ما تطلع صورة المنتج: تكبر من مكان صورة الكرت اللي انضغط
+  // (مرة وحدة بس: تبديل اللون أو السعة ما يعيدها)
   const mainImageRef = useRef<HTMLDivElement>(null);
+  const entered = useRef(false);
   const productId = product?._id;
   useLayoutEffect(() => {
-    if (productId && mainImageRef.current) {
+    if (productId && mainImageRef.current && !entered.current) {
+      entered.current = true;
       playSharedImageEntry(productId, mainImageRef.current, reduce);
     }
-    // نشغلها مرة وحدة لكل منتج
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productId]);
 
@@ -151,7 +198,29 @@ const ProductPage = () => {
   }
 
   // 3) المنتج موجود: نعرض تفاصيله
-  const inStock = product.stock > 0;
+  // وقت تبديل النسخة: الرابط فيه المنتج الجديد، والمعروض لسا القديم
+  const switching = product._id !== id;
+  // العنوان والسعر والمخزون نعرفهم من قائمة النسخ، فنعرضهم فوراً
+  const target = switching ? variants.find((v) => v._id === id) : undefined;
+  const shown = target ?? product;
+  const inStock = shown.stock > 0;
+
+  // اللون والسعة: يتبدلون فوراً لما يضغط، حتى قبل ما يوصل المنتج
+  const selection = { storage: shown.storage ?? "", color: shown.color ?? "" };
+
+  // replace: الرجوع (Back) يودّي للمتجر مو للون اللي قبل
+  // variantState: نفس الصفحة تبقى، بدون ستارة وبدون ما نطلع لفوق
+  const handleSelectVariant = (variant: ProductVariant) => {
+    if (variant._id === id) return;
+    navigate(`/product/${variant._id}`, { replace: true, state: variantState(location) });
+  };
+
+  // الأشياء اللي تخص المنتج القديم تبهت شوي وقت التبديل
+  // (التأخير يمنع الرمشة لما المنتج يوصل بسرعة)
+  const dimSx = {
+    opacity: switching ? 0.55 : 1,
+    transition: switching ? "opacity 200ms ease 150ms" : "opacity 150ms ease",
+  };
 
   // قائمة وحدة، والرئيسية أول وحدة فيها
   const gallery = [product.image, ...(product.images ?? [])];
@@ -218,7 +287,7 @@ const ProductPage = () => {
             >
               <AnimatePresence initial={false} custom={direction}>
                 <motion.img
-                  key={selected}
+                  key={`${product._id}-${selected}`}
                   src={gallery[selected]}
                   alt={`${product.title}${many ? ` (image ${selected + 1} of ${gallery.length})` : ""}`}
                   custom={direction}
@@ -324,7 +393,11 @@ const ProductPage = () => {
           </Grid>
 
           {/* ===== المعلومات: تطلع وحدة ورا الثانية ===== */}
-          <Grid size={{ xs: 12, md: 6 }}>
+          <Grid size={{ xs: 12, md: 6 }} aria-busy={switching}>
+            {/* قارئ الشاشة يقول اسم وسعر النسخة الجديدة لما توصل */}
+            <SrOnly>
+              <span role="status">{announcement}</span>
+            </SrOnly>
             <StaggerGroup inView={false} gap={stagger.base} delay={0.1}>
               {product.category && (
                 <StaggerItem>
@@ -333,23 +406,36 @@ const ProductPage = () => {
               )}
               <StaggerItem>
                 <Typography variant="h4" component="h1">
-                  {product.title}
+                  {shown.title}
                 </Typography>
               </StaggerItem>
               <StaggerItem>
                 <Typography variant="h5" sx={{ mt: 1 }}>
-                  {product.price} SAR
+                  {shown.price} SAR
                 </Typography>
               </StaggerItem>
+              {/* اللون والسعة: يختفي القسم إذا المجموعة ما فيها قيم له */}
+              {variants.length > 0 && (
+                <StaggerItem>
+                  <VariantPicker
+                    variants={variants}
+                    selected={selection}
+                    onSelect={handleSelectVariant}
+                    onPreview={(variant) => {
+                      if (variant._id !== id) loadProduct(variant._id);
+                    }}
+                  />
+                </StaggerItem>
+              )}
               <StaggerItem>
-                <Typography color="text.secondary" sx={{ my: 3 }}>
+                <Typography color="text.secondary" sx={{ my: 3, ...dimSx }}>
                   {product.description}
                 </Typography>
               </StaggerItem>
 
               {/* المخزون: أخضر إذا متوفر، أحمر إذا خلص. والنقطة تنبض */}
               <StaggerItem>
-                <Box sx={{ mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+                <Box sx={{ mb: 2, display: "flex", alignItems: "center", gap: 1, ...dimSx }}>
                   <Box
                     sx={{
                       position: "relative",
@@ -387,13 +473,15 @@ const ProductPage = () => {
                       color: inStock ? "success.main" : "error.main",
                     }}
                   >
-                    {inStock ? `In stock (${product.stock} left)` : "Out of stock"}
+                    {inStock ? `In stock (${shown.stock} left)` : "Out of stock"}
                   </Typography>
                 </Box>
               </StaggerItem>
 
               {/* الزر يقفل إذا المخزون خلص. والتبديل بين الزر والعداد متحرك */}
+              {/* inert = ما ينضغط وقت التبديل، عشان ما نضيف المنتج الغلط للسلة */}
               <StaggerItem>
+                <Box inert={switching} sx={dimSx}>
                 <AnimatePresence mode="wait" initial={false}>
                   {cartItem ? (
                     // المنتج في السلة: نعرض - العدد +
@@ -433,7 +521,9 @@ const ProductPage = () => {
                             {cartItem.quantity === 1 ? <DeleteOutline /> : <Remove />}
                           </IconButton>
                           {/* الرقم يتدحرج لفوق أو لتحت */}
+                          {/* key: منتج ثاني = رقم جديد بدون ما يتدحرج من رقم القديم */}
                           <RollingNumber
+                            key={product._id}
                             value={cartItem.quantity}
                             sx={{ minWidth: 36, fontWeight: 600, fontSize: "1rem" }}
                           />
@@ -463,6 +553,7 @@ const ProductPage = () => {
                       transition={{ duration: duration.base, ease: ease.out }}
                     >
                       <AddToCartButton
+                        key={product._id}
                         shimmer
                         size="large"
                         label="Add to cart"
@@ -472,6 +563,7 @@ const ProductPage = () => {
                     </motion.div>
                   )}
                 </AnimatePresence>
+                </Box>
               </StaggerItem>
             </StaggerGroup>
           </Grid>

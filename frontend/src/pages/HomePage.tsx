@@ -27,6 +27,7 @@ import {
 import { duration, ease, spring } from "../motion/tokens";
 import { useMotionPrefs } from "../motion/useMotionPrefs";
 import type { Product } from "../types/Product";
+import { groupProducts, matchesSearch } from "../utils/groupProducts";
 import { BASE_URL } from "../constants/baseUrl";
 
 // كلمات الشريط المتحرك لو المنتجات ما فيها تصنيفات كفاية
@@ -77,17 +78,25 @@ const HomePage = () => {
     ...new Set(products.map((p) => p.category).filter(Boolean)),
   ];
 
-  const visibleProducts = products
-    // 1) نفلتر بالتصنيف
-    .filter((p) => category === "All" || p.category === category)
-    // 2) نفلتر بالاسم (toLowerCase عشان ما يفرق كبير وصغير)
-    .filter((p) => p.title.toLowerCase().includes(search.trim().toLowerCase()))
-    // 3) نرتب بالسعر
+  // نسخ المنتج الواحد (السعة واللون) تطلع كرت واحد. الفلترة على كل نسخة لحالها:
+  // المجموعة تطلع إذا ولو نسخة وحدة طابقت التصنيف والبحث
+  const visibleProducts = groupProducts(
+    products,
+    (p) =>
+      // 1) نفلتر بالتصنيف
+      (category === "All" || p.category === category) &&
+      // 2) نفلتر بالاسم والسعة واللون (ما يفرق كبير وصغير)
+      matchesSearch(p, search),
+  )
+    // 3) نرتب بالسعر (المجموعة بأقل سعر فيها)
     .sort((a, b) => {
-      if (sort === "low") return a.price - b.price;
-      if (sort === "high") return b.price - a.price;
+      if (sort === "low") return a.minPrice - b.minPrice;
+      if (sort === "high") return b.minPrice - a.minPrice;
       return 0; // بدون ترتيب
     });
+
+  // العدد الكلي: المجموعة تنحسب منتج واحد
+  const productsCount = groupProducts(products).length;
 
   const scrollToProducts = () =>
     document
@@ -263,7 +272,7 @@ const HomePage = () => {
                 <AnimatePresence mode="popLayout">
                   {visibleProducts.map((p, index) => (
                     <motion.div
-                      key={p._id}
+                      key={p.key}
                       layout={reduce ? false : "position"}
                       initial={{ opacity: 0, y: 30, scale: 0.96 }}
                       whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -279,7 +288,7 @@ const HomePage = () => {
                       style={{ height: "100%" }}
                     >
                       <TiltCard max={5} style={{ height: "100%", borderRadius: 16 }}>
-                        <ProductCard {...p} />
+                        <ProductCard listing={p} />
                       </TiltCard>
                     </motion.div>
                   ))}
@@ -304,7 +313,7 @@ const HomePage = () => {
 
         {/* ===== المميزات ===== */}
         <FeatureCards
-          productsCount={products.length}
+          productsCount={productsCount}
           categoriesCount={categories.length - 1}
         />
 
