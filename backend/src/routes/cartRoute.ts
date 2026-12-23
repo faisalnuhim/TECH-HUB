@@ -74,8 +74,8 @@ router.delete("/", validateJWT, async (request, response) => {
 router.post("/checkout", validateJWT, async (request, response) => {
     try{
         const userId = request.user._id;
-        const {address} = request.body;
-        const res = await checkout({userId, address});
+        const {address, phone, city} = request.body ?? {};
+        const res = await checkout({userId, address, phone, city});
         response.status(res.statusCode).json(res.data);
     }
     catch(err){

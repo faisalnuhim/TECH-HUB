@@ -1,4 +1,4 @@
-import { Alert, Box, CircularProgress, Grid, TextField, Typography } from "@mui/material";
+import { Alert, Autocomplete, Box, CircularProgress, Grid, TextField, Typography } from "@mui/material";
 import Container from "@mui/material/Container";
 import LockOutlined from "@mui/icons-material/LockOutlined";
 import { AnimatePresence, motion, useAnimate } from "framer-motion";
@@ -14,40 +14,65 @@ import SpotlightCard from "../components/ui/SpotlightCard";
 import { StaggerGroup, StaggerItem } from "../components/motion";
 import { duration, ease, stagger } from "../motion/tokens";
 import { useMotionPrefs } from "../motion/useMotionPrefs";
+import { cityError, phoneError, SAUDI_CITIES } from "../utils/orderContact";
 
-// رسالة العنوان الفاضي (نستخدمها عشان نعرف نلوّن الحقل بالأحمر)
+// رسالة العنوان الفاضي
 const ADDRESS_ERROR = "Please enter your delivery address.";
+
+// ترتيب الحقول في الصفحة: أول حقل غلط ياخذ الـ focus
+const FIELDS = ["phone", "city", "address"] as const;
+type Field = (typeof FIELDS)[number];
+const NO_ERRORS: Record<Field, string> = { phone: "", city: "", address: "" };
 
 const CheckoutPage = () => {
   const { cartItems, totalAmount, resetCart } = useCart();
   const { token } = useAuth();
-  const [error, setError] = useState("");
+  const [error, setError] = useState(""); // خطأ من السيرفر أو الشبكة
+  const [fieldErrors, setFieldErrors] = useState(NO_ERRORS); // خطأ تحت كل حقل
+  // القيم محفوظة في الـ state، فتبقى مكتوبة لو فشل الطلب
+  const [values, setValues] = useState<Record<Field, string>>({ phone: "", city: "", address: "" });
   const [loading, setLoading] = useState(false);
   const { reduce } = useMotionPrefs();
-  // نهز كرت العنوان لو الزبون نساه
-  const [addressScope, animateAddress] = useAnimate<HTMLDivElement>();
+  // نهز كرت بيانات التوصيل لو فيه حقل غلط
+  const [detailsScope, animateDetails] = useAnimate<HTMLDivElement>();
 
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const cityRef = useRef<HTMLInputElement>(null);
   const addressRef = useRef<HTMLInputElement>(null);
+  const refs = { phone: phoneRef, city: cityRef, address: addressRef };
 
   const navigate = useNavigate();
 
-  const shakeAddress = () => {
-    if (reduce || !addressScope.current) return;
-    animateAddress(
-      addressScope.current,
+  const shakeDetails = () => {
+    if (reduce || !detailsScope.current) return;
+    animateDetails(
+      detailsScope.current,
       { x: [0, -10, 10, -6, 6, 0] },
       { duration: 0.4, ease: "easeInOut" },
     );
   };
 
+  // يحدّث القيمة، ويشيل خطأ الحقل أول ما يكتب
+  const setField = (field: Field, value: string) => {
+    setValues((old) => ({ ...old, [field]: value }));
+    setFieldErrors((old) => (old[field] ? { ...old, [field]: "" } : old));
+  };
+
   const handleConfirmOrder = async (e: FormEvent) => {
     e.preventDefault();
-    const address = addressRef.current?.value;
+    const { phone, city, address } = values;
 
-    if (!address) {
-      setError(ADDRESS_ERROR);
-      shakeAddress();
-      addressRef.current?.focus();
+    const errors = {
+      phone: phoneError(phone),
+      city: cityError(city),
+      address: address.trim() ? "" : ADDRESS_ERROR,
+    };
+    setFieldErrors(errors);
+    const firstWrong = FIELDS.find((f) => errors[f]);
+    if (firstWrong) {
+      setError("");
+      shakeDetails();
+      refs[firstWrong].current?.focus();
       return;
     }
 
@@ -60,8 +85,11 @@ const CheckoutPage = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
+        // السيرفر يفحص من جديد ويحفظ الجوال بصيغة +9665XXXXXXXX
         body: JSON.stringify({
-          address,
+          phone: phone.trim(),
+          city: city.trim(),
+          address: address.trim(),
         }),
       });
 
@@ -105,24 +133,77 @@ const CheckoutPage = () => {
             <StaggerGroup inView={false} gap={stagger.slow}>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
                 <StaggerItem>
-                  <div ref={addressScope}>
+                  <div ref={detailsScope}>
                     <SpotlightCard sx={{ p: 3 }}>
                       <Typography variant="h6" sx={{ mb: 2 }}>
-                        Delivery address
+                        Delivery details
                       </Typography>
-                      <TextField
-                        inputRef={addressRef}
-                        label="Street, city, postal code"
-                        name="address"
-                        autoComplete="street-address"
-                        multiline
-                        minRows={2}
-                        // لو فيه خطأ العنوان، الحقل يصير أحمر ويرجع عادي لما يكتب
-                        error={error === ADDRESS_ERROR}
-                        onChange={() => {
-                          if (error === ADDRESS_ERROR) setError("");
-                        }}
-                      />
+                      {/* الحقل الغلط يصير أحمر ورسالته تحته، ويرجع عادي لما يكتب */}
+                      <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                        {/* الجوال والمدينة جنب بعض، وفي الجوال فوق بعض */}
+                        <Box
+                          sx={{
+                            display: "flex",
+                            gap: 2,
+                            flexDirection: { xs: "column", sm: "row" },
+                            "& > *": { flex: 1, minWidth: 0 },
+                          }}
+                        >
+                          <TextField
+                            inputRef={phoneRef}
+                            label="Phone number"
+                            name="phone"
+                            type="tel"
+                            autoComplete="tel"
+                            placeholder="05XXXXXXXX"
+                            value={values.phone}
+                            onChange={(e) => setField("phone", e.target.value)}
+                            error={!!fieldErrors.phone}
+                            helperText={fieldErrors.phone || " "}
+                            slotProps={{
+                              // inputMode: لوحة أرقام في الجوال، و dir: الرقم دايمًا من اليسار.
+                              // bidi-override: بدونه الأرقام العربية مع المسافات تنقلب مجموعاتها
+                              htmlInput: {
+                                inputMode: "tel",
+                                dir: "ltr",
+                                style: { textAlign: "left", unicodeBidi: "bidi-override" },
+                              },
+                              // الليبل فوق دايمًا عشان يبين المثال 05XXXXXXXX
+                              inputLabel: { shrink: true },
+                            }}
+                          />
+                          {/* freeSolo: يختار من المدن أو يكتب مدينة ثانية */}
+                          <Autocomplete
+                            freeSolo
+                            options={SAUDI_CITIES}
+                            value={values.city}
+                            inputValue={values.city}
+                            onInputChange={(_, value) => setField("city", value)}
+                            renderInput={(params) => (
+                              <TextField
+                                {...params}
+                                inputRef={cityRef}
+                                label="City"
+                                name="city"
+                                error={!!fieldErrors.city}
+                                helperText={fieldErrors.city || " "}
+                              />
+                            )}
+                          />
+                        </Box>
+                        <TextField
+                          inputRef={addressRef}
+                          label="Street, district, postal code"
+                          name="address"
+                          autoComplete="street-address"
+                          multiline
+                          minRows={2}
+                          value={values.address}
+                          onChange={(e) => setField("address", e.target.value)}
+                          error={!!fieldErrors.address}
+                          helperText={fieldErrors.address || undefined}
+                        />
+                      </Box>
                     </SpotlightCard>
                   </div>
                 </StaggerItem>

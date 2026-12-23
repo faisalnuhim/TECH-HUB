@@ -46,6 +46,9 @@ export interface OrderEmailData {
   items: { productTitle: string; productImage: string; unitPrice: number; quantity: number }[];
   total: number;
   address: string;
+  // الطلبات القديمة ما عندها جوال ولا مدينة
+  city?: string | undefined;
+  phone?: string | undefined;
   clientUrl?: string | undefined;
 }
 
@@ -155,7 +158,14 @@ export const renderOrderEmail = (data: OrderEmailData) => {
       <tr>
         <td bgcolor="${colors.page}" style="background-color:${colors.page};border:1px solid ${colors.divider};border-radius:12px;padding:14px 16px;font-family:${FONT};">
           <p style="margin:0 0 4px 0;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${colors.muted};">Deliver to</p>
-          <p style="margin:0;font-size:15px;line-height:1.5;color:${colors.text};">${escapeHtml(data.address)}</p>
+          <p style="margin:0;font-size:15px;line-height:1.5;color:${colors.text};word-break:break-word;overflow-wrap:anywhere;">${escapeHtml(
+            [data.address, data.city].filter(Boolean).join(", "),
+          )}</p>
+          ${
+            data.phone
+              ? `<p style="margin:6px 0 0 0;font-size:14px;line-height:1.5;color:${colors.muted};">Phone: <span dir="ltr" style="color:${colors.text};white-space:nowrap;">${escapeHtml(data.phone)}</span></p>`
+              : ""
+          }
         </td>
       </tr>
     </table>
@@ -186,6 +196,8 @@ export const sendOrderEmail = async (order: IOrder) => {
       items: order.orderItems,
       total: order.total,
       address: order.address,
+      city: order.city,
+      phone: order.phone,
       clientUrl: process.env.CLIENT_URL,
     });
     // حالة مو معروفة: ما نرسل شي (نفس السلوك القديم)

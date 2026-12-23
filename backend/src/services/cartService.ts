@@ -2,6 +2,7 @@ import { cartModel, type ICart, type ICartItem } from "../models/cartModel.js";
 import { orderModel, type IOrderItem } from "../models/orderModle.js";
 import { productModel } from "../models/productModel.js";
 import { sendOrderEmail } from "../utils/orderEmails.js";
+import { checkOrderContact } from "../utils/orderContact.js";
 
 interface createCartForUser {
   userId: string;
@@ -215,18 +216,27 @@ const calculateCartTotalItems = ({ cartItems }: { cartItems: ICartItem[] }) => {
 
 interface Checkout {
   userId: string;
-  address: string;
+  address: unknown;
+  phone: unknown;
+  city: unknown;
 }
 
-export const checkout = async ({ userId, address }: Checkout) => {
+export const checkout = async ({ userId, address: rawAddress, phone: rawPhone, city: rawCity }: Checkout) => {
+  // نفحص بيانات التوصيل كلها قبل ما نلمس المخزون أو ننشئ الطلب
+  const contact = checkOrderContact({ phone: rawPhone, city: rawCity });
+  if ("message" in contact) {
+    return { data: { message: contact.message }, statusCode: 400 };
+  }
+  const { phone, city } = contact;
+  const address = typeof rawAddress === "string" ? rawAddress.trim() : "";
   if (!address) {
-    return { data: "Please add the address", statusCode: 400 };
+    return { data: { message: "Please add the address" }, statusCode: 400 };
   }
 
   const cart = await getActiveCartForUser({ userId });
   // إذا السلة فاضية نوقف هنا، عشان ما ينشئ طلب بقيمة صفر
   if (cart.items.length === 0) {
-    return { data: "Cart is empty", statusCode: 400 };
+    return { data: { message: "Cart is empty" }, statusCode: 400 };
   }
 
   const orderItems: IOrderItem[] = [];
@@ -236,11 +246,11 @@ export const checkout = async ({ userId, address }: Checkout) => {
     const product = await productModel.findById(item.product);
 
     if (!product) {
-      return { data: "Product not found", statusCode: 400 };
+      return { data: { message: "Product not found" }, statusCode: 400 };
     }
     // نتأكد إن الكمية المطلوبة متوفرة في المخزون قبل ما نكمل الطلب
     if (product.stock < item.quantity) {
-      return { data: `Not enough stock for ${product.title}`, statusCode: 400 };
+      return { data: { message: `Not enough stock for ${product.title}` }, statusCode: 400 };
     }
 
     const orderItem: IOrderItem = {
@@ -271,7 +281,7 @@ export const checkout = async ({ userId, address }: Checkout) => {
           $inc: { stock: done.quantity },
         });
       }
-      return { data: "Sorry, an item just sold out", statusCode: 400 };
+      return { data: { message: "Sorry, an item just sold out" }, statusCode: 400 };
     }
 
     reserved.push(item);
@@ -280,6 +290,8 @@ export const checkout = async ({ userId, address }: Checkout) => {
     orderItems,
     total: cart.totalAmount,
     address,
+    phone,
+    city,
     userId,
   });
 

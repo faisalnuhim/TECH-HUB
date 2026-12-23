@@ -12,6 +12,9 @@ export interface IOrder extends Document{
     orderItems: IOrderItem[]
     total: number;
     address: string;
+    // الطلبات القديمة ما عندها جوال ولا مدينة
+    phone?: string; // دايمًا بصيغة +9665XXXXXXXX
+    city?: string;
     status: string;
     userId: ObjectId | string;
 }
@@ -30,6 +33,10 @@ const OrderSchema = new Schema<IOrder>({
     orderItems: [OrderItemSchema], 
     total: {type: Number, required: true},
     address: {type: String, required: true},
+    // مو required هنا عشان الطلبات القديمة تنحفظ عادي لما تتغير حالتها.
+    // الطلبات الجديدة لازم يكون فيها الاثنين (نتأكد في checkout)
+    phone: {type: String},
+    city: {type: String},
     // enum = ما يقبل إلا الحالات اللي في القائمة
     status: {type: String, enum: orderStatuses, default: "pending"},
      userId: {type: Schema.Types.ObjectId, ref: "User", required: true},

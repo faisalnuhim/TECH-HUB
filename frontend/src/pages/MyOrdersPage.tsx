@@ -11,6 +11,7 @@ import OrderProgress from "../components/ui/OrderProgress";
 import { MagneticButton, StaggerGroup, StaggerItem } from "../components/motion";
 import { brandGradient, duration, ease, stagger, viewport } from "../motion/tokens";
 import { useMotionPrefs } from "../motion/useMotionPrefs";
+import { deliveryLine } from "../utils/orderContact";
 
 // النص واللون لكل حالة
 const STATUS_INFO: Record<
@@ -124,7 +125,7 @@ const MyOrdersPage = () => {
         {/* كرت لكل طلب: يطلع لما يوصل الشاشة، وأول كم كرت ورا بعض */}
         <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {!loading &&
-            myOrders.map(({ _id, address, orderItems, total, createdAt, status }, index) => (
+            myOrders.map(({ _id, address, city, phone, orderItems, total, createdAt, status }, index) => (
               <motion.div
                 key={_id}
                 initial={reduce ? { opacity: 0 } : { opacity: 0, y: 30, scale: 0.98 }}
@@ -199,8 +200,14 @@ const MyOrdersPage = () => {
                   </Box>
 
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    Deliver to: {address}
+                    Deliver to: {deliveryLine({ address, city })}
                   </Typography>
+                  {/* الطلبات القديمة ما عندها جوال: ما نعرض السطر */}
+                  {phone && (
+                    <Typography variant="body2" color="text.secondary">
+                      Phone: <bdi dir="ltr">{phone}</bdi>
+                    </Typography>
+                  )}
                 </SpotlightCard>
               </motion.div>
             ))}

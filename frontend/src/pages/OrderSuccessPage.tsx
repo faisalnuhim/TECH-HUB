@@ -8,6 +8,7 @@ import SpotlightCard from "../components/ui/SpotlightCard";
 import { MagneticButton, StaggerGroup, StaggerItem } from "../components/motion";
 import Confetti from "../components/motion/Confetti";
 import { ease, stagger } from "../motion/tokens";
+import { deliveryLine } from "../utils/orderContact";
 
 // الطلب اللي يرسله الـ Checkout مع الرابط (لو فتح الصفحة مباشرة يكون فاضي)
 interface OrderItem {
@@ -21,6 +22,8 @@ interface Order {
   orderItems: OrderItem[];
   total: number;
   address: string;
+  phone?: string;
+  city?: string;
 }
 
 // علامة صح ترسم نفسها: الدائرة أول، وبعدين الصح
@@ -148,8 +151,13 @@ const OrderSuccessPage = () => {
                   </Typography>
                 </Box>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
-                  Deliver to: {order.address}
+                  Deliver to: {deliveryLine(order)}
                 </Typography>
+                {order.phone && (
+                  <Typography variant="body2" color="text.secondary">
+                    Phone: <bdi dir="ltr">{order.phone}</bdi>
+                  </Typography>
+                )}
               </SpotlightCard>
             </StaggerItem>
           )}

@@ -1,6 +1,7 @@
 import {
   Box,
   Container,
+  Link,
   MenuItem,
   Paper,
   Skeleton,
@@ -17,11 +18,14 @@ import AdminTabs from "../components/AdminTabs";
 import AnimatedPage from "../components/AnimatedPage";
 import { BASE_URL } from "../constants/baseUrl";
 import { useAuth } from "../context/Auth/AutchContext";
+import { deliveryLine } from "../utils/orderContact";
 
 interface AdminOrder {
   _id: string;
   total: number;
   address: string;
+  phone?: string; // الطلبات القديمة ما عندها جوال ولا مدينة
+  city?: string;
   status: string;
   createdAt?: string; // الطلبات القديمة ما عندها تاريخ
   userId: { firstName: string; lastName: string; email: string } | null;
@@ -157,7 +161,18 @@ const AdminOrdersPage = () => {
                     ? `${order.userId.firstName} ${order.userId.lastName} (${order.userId.email})`
                     : "Deleted user"}
                 </Typography>
-                <Typography variant="body2">Address: {order.address}</Typography>
+                <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                  Address: {deliveryLine(order)}
+                </Typography>
+                {/* الجوال رابط: في الجوال تضغط عليه ويتصل */}
+                {order.phone && (
+                  <Typography variant="body2">
+                    Phone:{" "}
+                    <Link href={`tel:${order.phone}`} dir="ltr" sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>
+                      {order.phone}
+                    </Link>
+                  </Typography>
+                )}
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                   {order.orderItems
                     .map((item) => `${item.quantity} × ${item.productTitle}`)
