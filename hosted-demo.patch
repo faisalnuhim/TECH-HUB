@@ -1,0 +1,641 @@
+diff --git a/backend/src/index.ts b/backend/src/index.ts
+index 4d11136..3dd0403 100644
+--- a/backend/src/index.ts
++++ b/backend/src/index.ts
+@@ -8,18 +8,34 @@ import cartRoute from "./routes/cartRoute.js";
+ import orderRoute from "./routes/orderRoute.js";
+ import cors from "cors";
+ import rateLimit from "express-rate-limit";
++import { DEMO_DATABASE, isHostedDemo } from "./utils/hostedDemo.js";
+ 
+ 
+ dotenv.config(); 
+ // السيرفر ما يشتغل اذ في شي ناقص
+-if (!process.env.JWT_SECRET || !process.env.DATABASE_URL) {
+-  throw new Error("JWT_SECRET and DATABASE_URL must be set in .env");
++const demoPassword = process.env.DEMO_ATLAS_PASSWORD;
++const demoHost = process.env.DEMO_ATLAS_HOST;
++const demoUser = process.env.DEMO_ATLAS_USERNAME;
++const atlasDemoUrl = isHostedDemo() && demoPassword && demoUser && demoHost &&
++  /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.mongodb\.net$/i.test(demoHost)
++  ? `mongodb+srv://${encodeURIComponent(demoUser)}:${encodeURIComponent(demoPassword)}@${demoHost}/${DEMO_DATABASE}?retryWrites=true&w=majority&authSource=admin`
++  : undefined;
++const databaseUrl = process.env.RENDER === "true" ? atlasDemoUrl : (atlasDemoUrl ?? process.env.DATABASE_URL);
++if (!process.env.JWT_SECRET || !databaseUrl) {
++  throw new Error("Configure JWT_SECRET and the isolated database before starting TECH-HUB");
++}
++
++if (process.env.RENDER === "true" && !isHostedDemo()) {
++  throw new Error("Render requires TECH_HUB_DEMO=1 for this branch");
++}
++if (isHostedDemo() && !process.env.CLIENT_URL) {
++  throw new Error("Hosted demo requires an explicit client origin");
+ }
+ 
+ const app = express();
+ const port = 3001;
+ 
+-app.use(express.json())
++app.use(express.json(isHostedDemo() ? { limit: "8kb" } : {}))
+ // نسمح بس لموقعنا (الفرونت) يكلم السيرفر، وأي موقع ثاني ينرفض
+ app.use(cors({ origin: process.env.CLIENT_URL }));
+ 
+@@ -39,15 +55,21 @@ app.use("/user/forgot-password", createLimiter());
+ 
+ // to connect in localhost (mongodb)
+ mongoose
+-  .connect(process.env.DATABASE_URL!)
++  .connect(databaseUrl, isHostedDemo() ? { dbName: DEMO_DATABASE } : {})
+   .then(() => console.log("Mongo connected!"))
+-  .catch((err) => console.log("Failed to connect!",err));
++  .catch(() => {
++    console.error("Could not connect to MongoDB");
++    process.exit(1);
++  });
+ 
+ // seed the products to database
+ seedInitialproducts()
+ 
+ 
+ // must write app.use when create new router
++app.get("/health", (_request, response) => {
++  response.status(mongoose.connection.readyState === 1 ? 200 : 503).json({ demo: isHostedDemo() });
++});
+ app.use('/user', userRoute)
+ app.use('/product', productRoute)
+ app.use('/cart', cartRoute)
+diff --git a/backend/src/routes/orderRoute.ts b/backend/src/routes/orderRoute.ts
+index f03ca21..5638938 100644
+--- a/backend/src/routes/orderRoute.ts
++++ b/backend/src/routes/orderRoute.ts
+@@ -2,10 +2,18 @@ import express from "express";
+ import { getAllOrders, updateOrderStatus } from "../services/orderService.js";
+ import validateJWT from "../middlewares/validateJWT.js";
+ import validateAdmin from "../middlewares/validateAdmin.js";
++import { isHostedDemo } from "../utils/hostedDemo.js";
+ 
+ const router = express.Router();
+ 
+ // الحارس على كل الروابط اللي تحت: لازم مسجل دخول، ولازم أدمن
++router.use((request, response, next) => {
++  if (isHostedDemo()) {
++    response.status(403).json({ message: "Fulfillment is off in this demo." });
++    return;
++  }
++  next();
++});
+ router.use(validateJWT, validateAdmin);
+ 
+ // عرض كل الطلبات
+diff --git a/backend/src/routes/userRoute.ts b/backend/src/routes/userRoute.ts
+index 551eb75..39a4137 100644
+--- a/backend/src/routes/userRoute.ts
++++ b/backend/src/routes/userRoute.ts
+@@ -1,11 +1,21 @@
+ import express from "express";
+ import { forgotPassword, getMyOrders, login, register, resetPassword } from "../services/userService.js";
+ import validateJWT from "../middlewares/validateJWT.js";
++import { demoEmail, isHostedDemo, newDemoCredentials } from "../utils/hostedDemo.js";
+ 
+ const router = express.Router();
+ 
+ router.post("/register", async (request, response) => {
+   try {
++    if (isHostedDemo()) {
++      const credentials = newDemoCredentials();
++      const { statusCode, data } = await register(credentials);
++      response.set("Cache-Control", "no-store");
++      response.status(statusCode).json(statusCode === 200 && typeof data !== "string"
++        ? { ...data, demoCredentials: credentials }
++        : data);
++      return;
++    }
+     const { firstName, lastName, email, password } = request.body;
+     const { statusCode, data } = await register({ firstName, lastName, email, password });
+     response.status(statusCode).json(data);
+@@ -17,6 +27,10 @@ router.post("/register", async (request, response) => {
+ router.post("/login", async (request, response) => {
+   try {
+     const { email, password } = request.body;
++    if (isHostedDemo() && (typeof email !== "string" || !demoEmail.test(email))) {
++      response.status(400).json({ message: "Use the test email from Create account." });
++      return;
++    }
+     const { statusCode, data } = await login({ email, password });
+     response.status(statusCode).json(data);
+   } catch (err) {
+@@ -37,6 +51,10 @@ router.get("/my-orders", validateJWT, async (request, response) => {
+ 
+ // اليوزر يرسل إيميله ونرسل له رابط الاستعادة
+ router.post("/forgot-password", async (request, response) => {
++  if (isHostedDemo()) {
++    response.status(403).json({ message: "Email is off in this demo. Create another test account instead." });
++    return;
++  }
+   try {
+     const { email } = request.body;
+     const { statusCode, data } = await forgotPassword({ email });
+@@ -48,6 +66,10 @@ router.post("/forgot-password", async (request, response) => {
+ 
+ // اليوزر يرسل الكود (من الرابط) والباسورد الجديد
+ router.post("/reset-password/:token", async (request, response) => {
++  if (isHostedDemo()) {
++    response.status(403).json({ message: "Password reset is off in this demo. Create another test account instead." });
++    return;
++  }
+   try {
+     const { token } = request.params;
+     const { password } = request.body;
+diff --git a/backend/src/services/cartService.ts b/backend/src/services/cartService.ts
+index 50d7f90..48d3c8d 100644
+--- a/backend/src/services/cartService.ts
++++ b/backend/src/services/cartService.ts
+@@ -3,6 +3,7 @@ import { orderModel, type IOrderItem } from "../models/orderModle.js";
+ import { productModel } from "../models/productModel.js";
+ import { sendOrderEmail } from "../utils/orderEmails.js";
+ import { checkOrderContact } from "../utils/orderContact.js";
++import { DEMO_CONTACT, isHostedDemo } from "../utils/hostedDemo.js";
+ 
+ interface createCartForUser {
+   userId: string;
+@@ -223,12 +224,13 @@ interface Checkout {
+ 
+ export const checkout = async ({ userId, address: rawAddress, phone: rawPhone, city: rawCity }: Checkout) => {
+   // نفحص بيانات التوصيل كلها قبل ما نلمس المخزون أو ننشئ الطلب
+-  const contact = checkOrderContact({ phone: rawPhone, city: rawCity });
++  const demo = isHostedDemo();
++  const contact = demo ? DEMO_CONTACT : checkOrderContact({ phone: rawPhone, city: rawCity });
+   if ("message" in contact) {
+     return { data: { message: contact.message }, statusCode: 400 };
+   }
+   const { phone, city } = contact;
+-  const address = typeof rawAddress === "string" ? rawAddress.trim() : "";
++  const address = demo ? DEMO_CONTACT.address : typeof rawAddress === "string" ? rawAddress.trim() : "";
+   if (!address) {
+     return { data: { message: "Please add the address" }, statusCode: 400 };
+   }
+@@ -266,7 +268,7 @@ export const checkout = async ({ userId, address: rawAddress, phone: rawPhone, c
+   // نسجل هنا المنتجات اللي نقصنا مخزونها، عشان نقدر نرجعها لو صار شي
+   const reserved: ICartItem[] = [];
+ 
+-  for (const item of cart.items) {
++  for (const item of demo ? [] : cart.items) {
+     // ننقص المخزون بس إذا الكمية متوفرة ($gte = أكبر من أو يساوي)
+     const updated = await productModel.findOneAndUpdate(
+       { _id: item.product as any, stock: { $gte: item.quantity } },
+@@ -299,7 +301,7 @@ export const checkout = async ({ userId, address: rawAddress, phone: rawPhone, c
+   cart.status = "completed";
+   await cart.save();
+ 
+-  void sendOrderEmail(order);
++  if (!demo) void sendOrderEmail(order);
+ 
+   return { data: order, statusCode: 200 };
+ };
+diff --git a/backend/src/utils/hostedDemo.ts b/backend/src/utils/hostedDemo.ts
+new file mode 100644
+index 0000000..20f53da
+--- /dev/null
++++ b/backend/src/utils/hostedDemo.ts
+@@ -0,0 +1,14 @@
++import { randomBytes } from "node:crypto";
++
++// Evaluate after dotenv has loaded, not at module import time.
++export const isHostedDemo = () => process.env.TECH_HUB_DEMO === "1";
++export const DEMO_DATABASE = "tech_hub_public_demo";
++export const DEMO_CONTACT = { address: "Demo order only", city: "Demo City", phone: "Not collected" };
++export const demoEmail = /^demo-[a-f0-9]{24}@example\.test$/;
++
++export const newDemoCredentials = () => ({
++  firstName: "Demo",
++  lastName: "Shopper",
++  email: `demo-${randomBytes(12).toString("hex")}@example.test`,
++  password: randomBytes(18).toString("base64url"),
++});
+diff --git a/backend/src/utils/sendEmail.ts b/backend/src/utils/sendEmail.ts
+index 1c45226..86ed9f0 100644
+--- a/backend/src/utils/sendEmail.ts
++++ b/backend/src/utils/sendEmail.ts
+@@ -1,5 +1,6 @@
+ import nodemailer from "nodemailer";
+ import { SITE_NAME } from "./emailLayout.js";
++import { isHostedDemo } from "./hostedDemo.js";
+ 
+ interface SendEmailParams {
+   to: string;      // لمين نرسل
+@@ -9,6 +10,7 @@ interface SendEmailParams {
+ 
+ // دالة عامة نقدر نستخدمها لأي إيميل في المشروع
+ export const sendEmail = async ({ to, subject, html }: SendEmailParams) => {
++  if (isHostedDemo()) return;
+   // نجهز "ساعي البريد" داخل الدالة عشان يقرأ قيم .env بعد ما تتحمّل
+   const transporter = nodemailer.createTransport({
+     service: "gmail",
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index b70309d..8178bb5 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -1,4 +1,6 @@
+ import { Suspense, useEffect } from "react";
++import { Alert } from "@mui/material";
++import { HOSTED_DEMO } from "./constants/hostedDemo";
+ import { BrowserRouter, Route } from "react-router-dom";
+ import { MotionConfig } from "framer-motion";
+ import PageTransition from "./components/motion/PageTransition";
+@@ -41,6 +43,9 @@ function App() {
+         <MotionConfig reducedMotion="user">
+         <BrowserRouter>
+           <Navbar />
++          {HOSTED_DEMO && <Alert severity="info" sx={{ borderRadius: 0, justifyContent: "center" }}>
++            Demo store. Use test details only. No charges, emails, or deliveries.
++          </Alert>}
+           {/* شريط رفيع فوق لو ملف الصفحة الجاية تأخر (الصفحة الحالية تبقى لين يوصل) */}
+           <RouteProgress />
+           {/* لو ملف صفحة ما نزل: رسالة فيها زر Reload بدل صفحة بيضاء */}
+@@ -57,11 +62,8 @@ function App() {
+                 <Route path="/product/:id" element={<ProductPage />} />
+                 <Route path="/register" element={<RegisterPage />} />
+                 <Route path="/login" element={<LoginPage />} />
+-                <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+-                <Route
+-                  path="/reset-password/:token"
+-                  element={<ResetPasswordPage />}
+-                />
++                {!HOSTED_DEMO && <Route path="/forgot-password" element={<ForgotPasswordPage />} />}
++                {!HOSTED_DEMO && <Route path="/reset-password/:token" element={<ResetPasswordPage />} />}
+                 <Route element={<ProtectedRoute />}>
+                   <Route path="/cart" element={<CartPage />} />
+                   <Route path="/checkout" element={<CheckoutPage />} />
+diff --git a/frontend/src/constants/hostedDemo.ts b/frontend/src/constants/hostedDemo.ts
+new file mode 100644
+index 0000000..81aa88b
+--- /dev/null
++++ b/frontend/src/constants/hostedDemo.ts
+@@ -0,0 +1,3 @@
++export const HOSTED_DEMO = import.meta.env.VITE_TECH_HUB_DEMO === "1";
++export const DEMO_CONTACT = { address: "Demo order only", city: "Demo City", phone: "Not collected" };
++export const demoEmail = /^demo-[a-f0-9]{24}@example\.test$/;
+diff --git a/frontend/src/pages/CheckoutPage.tsx b/frontend/src/pages/CheckoutPage.tsx
+index 9599704..f488fb9 100644
+--- a/frontend/src/pages/CheckoutPage.tsx
++++ b/frontend/src/pages/CheckoutPage.tsx
+@@ -6,6 +6,7 @@ import { useCart } from "../context/Cart/CartContext";
+ import { useEffect, useRef, useState, type FormEvent } from "react";
+ import { preloadPath } from "../routes/preload";
+ import { BASE_URL } from "../constants/baseUrl";
++import { DEMO_CONTACT, HOSTED_DEMO } from "../constants/hostedDemo";
+ import { useNavigate } from "react-router-dom";
+ import { useAuth } from "../context/Auth/AutchContext";
+ import AnimatedPage from "../components/AnimatedPage";
+@@ -31,7 +32,7 @@ const CheckoutPage = () => {
+   const [error, setError] = useState(""); // خطأ من السيرفر أو الشبكة
+   const [fieldErrors, setFieldErrors] = useState(NO_ERRORS); // خطأ تحت كل حقل
+   // القيم محفوظة في الـ state، فتبقى مكتوبة لو فشل الطلب
+-  const [values, setValues] = useState<Record<Field, string>>({ phone: "", city: "", address: "" });
++  const [values, setValues] = useState<Record<Field, string>>(HOSTED_DEMO ? DEMO_CONTACT : { phone: "", city: "", address: "" });
+   const [loading, setLoading] = useState(false);
+   const { reduce } = useMotionPrefs();
+   // نهز كرت بيانات التوصيل لو فيه حقل غلط
+@@ -71,9 +72,9 @@ const CheckoutPage = () => {
+       city: cityError(city),
+       address: address.trim() ? "" : ADDRESS_ERROR,
+     };
+-    setFieldErrors(errors);
++    if (!HOSTED_DEMO) setFieldErrors(errors);
+     const firstWrong = FIELDS.find((f) => errors[f]);
+-    if (firstWrong) {
++    if (!HOSTED_DEMO && firstWrong) {
+       setError("");
+       shakeDetails();
+       refs[firstWrong].current?.focus();
+@@ -90,7 +91,7 @@ const CheckoutPage = () => {
+           Authorization: `Bearer ${token}`,
+         },
+         // السيرفر يفحص من جديد ويحفظ الجوال بصيغة +9665XXXXXXXX
+-        body: JSON.stringify({
++        body: JSON.stringify(HOSTED_DEMO ? {} : {
+           phone: phone.trim(),
+           city: city.trim(),
+           address: address.trim(),
+@@ -140,7 +141,7 @@ const CheckoutPage = () => {
+                   <div ref={detailsScope}>
+                     <SpotlightCard sx={{ p: 3 }}>
+                       <Typography variant="h6" sx={{ mb: 2 }}>
+-                        Delivery details
++                        {HOSTED_DEMO ? "Sample delivery details" : "Delivery details"}
+                       </Typography>
+                       {/* الحقل الغلط يصير أحمر ورسالته تحته، ويرجع عادي لما يكتب */}
+                       <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+@@ -158,7 +159,7 @@ const CheckoutPage = () => {
+                             label="Phone number"
+                             name="phone"
+                             type="tel"
+-                            autoComplete="tel"
++                            autoComplete={HOSTED_DEMO ? "off" : "tel"}
+                             placeholder="05XXXXXXXX"
+                             value={values.phone}
+                             onChange={(e) => setField("phone", e.target.value)}
+@@ -167,6 +168,7 @@ const CheckoutPage = () => {
+                             slotProps={{
+                               // inputMode: لوحة أرقام في الجوال، و dir: الرقم دايمًا من اليسار.
+                               // bidi-override: بدونه الأرقام العربية مع المسافات تنقلب مجموعاتها
++                              input: { readOnly: HOSTED_DEMO },
+                               htmlInput: {
+                                 inputMode: "tel",
+                                 dir: "ltr",
+@@ -179,6 +181,7 @@ const CheckoutPage = () => {
+                           {/* freeSolo: يختار من المدن أو يكتب مدينة ثانية */}
+                           <Autocomplete
+                             freeSolo
++                            readOnly={HOSTED_DEMO}
+                             options={SAUDI_CITIES}
+                             value={values.city}
+                             inputValue={values.city}
+@@ -199,7 +202,8 @@ const CheckoutPage = () => {
+                           inputRef={addressRef}
+                           label="Street, district, postal code"
+                           name="address"
+-                          autoComplete="street-address"
++                          autoComplete={HOSTED_DEMO ? "off" : "street-address"}
++                          slotProps={{ input: { readOnly: HOSTED_DEMO } }}
+                           multiline
+                           minRows={2}
+                           value={values.address}
+@@ -304,7 +308,7 @@ const CheckoutPage = () => {
+                     "&.Mui-disabled[aria-busy='true']": { opacity: 0.9 },
+                   }}
+                 >
+-                  {loading ? "Processing…" : "Pay now"}
++                  {loading ? "Processing…" : HOSTED_DEMO ? "Place demo order" : "Pay now"}
+                 </ShimmerButton>
+               </OrderSummary>
+             </motion.div>
+diff --git a/frontend/src/pages/LoginPage.tsx b/frontend/src/pages/LoginPage.tsx
+index e02ac47..fc67825 100644
+--- a/frontend/src/pages/LoginPage.tsx
++++ b/frontend/src/pages/LoginPage.tsx
+@@ -2,6 +2,7 @@ import { Box, CircularProgress, Link, TextField, Typography } from "@mui/materia
+ import LockOutlined from "@mui/icons-material/LockOutlined";
+ import { useRef, useState, type FormEvent } from "react";
+ import { BASE_URL } from "../constants/baseUrl";
++import { HOSTED_DEMO, demoEmail } from "../constants/hostedDemo";
+ import { useAuth } from "../context/Auth/AutchContext";
+ import { Link as RouterLink, useNavigate } from "react-router-dom";
+ import AuthShell from "../components/ui/AuthShell";
+@@ -33,6 +34,10 @@ const LoginPage = () => {
+       return;
+     }
+ 
++    if (HOSTED_DEMO && (!demoEmail.test(email) || !/^[A-Za-z0-9_-]{24}$/.test(password))) {
++      setError("Use the test email and password from Create account.");
++      return;
++    }
+     setError("");
+     setLoading(true);
+     try {
+@@ -77,7 +82,7 @@ const LoginPage = () => {
+     <AuthShell
+       icon={<LockOutlined />}
+       title="Welcome back"
+-      subtitle="Login to your Tech Faisal account"
++      subtitle={HOSTED_DEMO ? "Log in with the test email and password from Create account." : "Login to your Tech Faisal account"}
+       error={error}
+       success={success}
+     >
+@@ -93,16 +98,16 @@ const LoginPage = () => {
+           label="Email"
+           name="email"
+           type="email"
+-          autoComplete="email"
++          autoComplete={HOSTED_DEMO ? "off" : "email"}
+           autoFocus
+         />
+         <PasswordField
+           inputRef={passwordRef}
+           label="Password"
+           name="password"
+-          autoComplete="current-password"
++          autoComplete={HOSTED_DEMO ? "off" : "current-password"}
+         />
+-        <Box sx={{ display: "flex", justifyContent: "flex-end", mt: -1 }}>
++        {!HOSTED_DEMO && <Box sx={{ display: "flex", justifyContent: "flex-end", mt: -1 }}>
+           <Link
+             component={RouterLink}
+             to="/forgot-password"
+@@ -111,7 +116,7 @@ const LoginPage = () => {
+           >
+             Forgot password?
+           </Link>
+-        </Box>
++        </Box>}
+         <AuthAlert severity="error" message={error} />
+         <ShimmerButton
+           type="submit"
+diff --git a/frontend/src/pages/MyOrdersPage.tsx b/frontend/src/pages/MyOrdersPage.tsx
+index eff8aed..9e727da 100644
+--- a/frontend/src/pages/MyOrdersPage.tsx
++++ b/frontend/src/pages/MyOrdersPage.tsx
+@@ -1,3 +1,4 @@
++import { HOSTED_DEMO } from "../constants/hostedDemo";
+ import { Alert, Box, Chip, Container, Skeleton, Typography } from "@mui/material";
+ import ReceiptLong from "@mui/icons-material/ReceiptLongOutlined";
+ import { motion } from "framer-motion";
+@@ -169,14 +170,14 @@ const MyOrdersPage = () => {
+                       <Chip
+                         size="small"
+                         sx={{ mt: 0.5 }}
+-                        label={(STATUS_INFO[status] ?? STATUS_INFO.pending).label}
++                        label={HOSTED_DEMO ? "Test order saved" : (STATUS_INFO[status] ?? STATUS_INFO.pending).label}
+                         color={(STATUS_INFO[status] ?? STATUS_INFO.pending).color}
+                       />
+                     </Box>
+                   </Box>
+ 
+                   {/* شريط الحالة المتحرك */}
+-                  <OrderProgress status={status} />
++                  {!HOSTED_DEMO && <OrderProgress status={status} />}
+ 
+                   {/* منتجات الطلب */}
+                   <Box sx={{ mt: 2 }}>
+@@ -200,7 +201,7 @@ const MyOrdersPage = () => {
+                   </Box>
+ 
+                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+-                    Deliver to: {deliveryLine({ address, city })}
++                    {HOSTED_DEMO ? "Sample delivery" : "Deliver to"}: {deliveryLine({ address, city })}
+                   </Typography>
+                   {/* الطلبات القديمة ما عندها جوال: ما نعرض السطر */}
+                   {phone && (
+diff --git a/frontend/src/pages/OrderSuccessPage.tsx b/frontend/src/pages/OrderSuccessPage.tsx
+index 2daf2cb..aaae661 100644
+--- a/frontend/src/pages/OrderSuccessPage.tsx
++++ b/frontend/src/pages/OrderSuccessPage.tsx
+@@ -1,3 +1,4 @@
++import { HOSTED_DEMO } from "../constants/hostedDemo";
+ import { Box, Button, Container, Divider, Typography } from "@mui/material";
+ import { alpha, useTheme } from "@mui/material/styles";
+ import { motion } from "framer-motion";
+@@ -100,7 +101,7 @@ const OrderSuccessPage = () => {
+           </StaggerItem>
+           <StaggerItem>
+             <Typography color="text.secondary" sx={{ mt: 1, mb: 4 }}>
+-              We started processing it and will get back to you soon.
++              {HOSTED_DEMO ? "Your test order is saved. Nothing was charged or will be shipped." : "We started processing it and will get back to you soon."}
+             </Typography>
+           </StaggerItem>
+ 
+@@ -151,7 +152,7 @@ const OrderSuccessPage = () => {
+                   </Typography>
+                 </Box>
+                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+-                  Deliver to: {deliveryLine(order)}
++                  {HOSTED_DEMO ? "Sample delivery" : "Deliver to"}: {deliveryLine(order)}
+                 </Typography>
+                 {order.phone && (
+                   <Typography variant="body2" color="text.secondary">
+diff --git a/frontend/src/pages/RegisterPage.tsx b/frontend/src/pages/RegisterPage.tsx
+index 82431ec..3a14bac 100644
+--- a/frontend/src/pages/RegisterPage.tsx
++++ b/frontend/src/pages/RegisterPage.tsx
+@@ -2,6 +2,9 @@ import { Box, CircularProgress, Link, TextField, Typography } from "@mui/materia
+ import PersonAddOutlined from "@mui/icons-material/PersonAddOutlined";
+ import { useRef, useState, type FormEvent } from "react";
+ import { BASE_URL } from "../constants/baseUrl";
++import { HOSTED_DEMO } from "../constants/hostedDemo";
++
++type DemoCredentials = { firstName: string; email: string; password: string };
+ import { useAuth } from "../context/Auth/AutchContext";
+ import { Link as RouterLink, useNavigate } from "react-router-dom";
+ import AuthShell from "../components/ui/AuthShell";
+@@ -12,6 +15,7 @@ import { AuthAlert, AuthFields } from "../components/ui/AuthFields";
+ const RegisterPage = () => {
+   const [error, setError] = useState("");
+   const [loading, setLoading] = useState(false);
++  const [demo, setDemo] = useState<DemoCredentials | null>(null);
+   // نجح التسجيل: الأيقونة تصير صح خضراء والصفحة طالعة
+   const [success, setSuccess] = useState(false);
+   const firstNameRef = useRef<HTMLInputElement>(null);
+@@ -31,7 +35,7 @@ const RegisterPage = () => {
+     const password = passwordRef.current?.value;
+ 
+     // Validate the form data
+-    if (!firstName || !lastName || !email || !password) {
++    if (!HOSTED_DEMO && (!firstName || !lastName || !email || !password)) {
+       setError("Check submitted data");
+       return;
+     }
+@@ -44,12 +48,7 @@ const RegisterPage = () => {
+         headers: {
+           "Content-Type": "application/json",
+         },
+-        body: JSON.stringify({
+-          firstName,
+-          lastName,
+-          email,
+-          password,
+-        }),
++        body: JSON.stringify(HOSTED_DEMO ? {} : { firstName, lastName, email, password }),
+       });
+ 
+       if (!response.ok) {
+@@ -60,7 +59,17 @@ const RegisterPage = () => {
+       }
+ 
+       // نأخذ التوكن بس، لأن الاسم عندنا من الفورم (firstName فوق)
+-      const { token } = await response.json();
++      const { token, demoCredentials } = await response.json();
++      if (HOSTED_DEMO) {
++        if (!token || !demoCredentials?.email || !demoCredentials?.password) {
++          setError("The test API is not in demo mode.");
++          return;
++        }
++        setDemo(demoCredentials);
++        setSuccess(true);
++        login(demoCredentials.firstName, token);
++        return;
++      }
+ 
+       if (!token) {
+         setError("Incorrect token");
+@@ -68,6 +77,7 @@ const RegisterPage = () => {
+       }
+ 
+       setSuccess(true);
++      if (!firstName) return;
+       login(firstName, token);
+       navigate("/");
+     } catch {
+@@ -81,7 +91,7 @@ const RegisterPage = () => {
+     <AuthShell
+       icon={<PersonAddOutlined />}
+       title="Create your account"
+-      subtitle="Join Tech Faisal and start shopping"
++      subtitle={HOSTED_DEMO ? "Create a test account with details provided by the store." : "Join Tech Faisal and start shopping"}
+       error={error}
+       success={success}
+     >
+@@ -97,14 +107,18 @@ const RegisterPage = () => {
+             inputRef={firstNameRef}
+             label="First name"
+             name="firstName"
+-            autoComplete="given-name"
+-            autoFocus
++            autoComplete={HOSTED_DEMO ? "off" : "given-name"}
++            value={HOSTED_DEMO ? "Demo" : undefined}
++            slotProps={{ input: { readOnly: HOSTED_DEMO } }}
++            autoFocus={!HOSTED_DEMO}
+           />
+           <TextField
+             inputRef={lastNameRef}
+             label="Last name"
+             name="lastName"
+-            autoComplete="family-name"
++            autoComplete={HOSTED_DEMO ? "off" : "family-name"}
++            value={HOSTED_DEMO ? "Shopper" : undefined}
++            slotProps={{ input: { readOnly: HOSTED_DEMO } }}
+           />
+         </Box>
+         <TextField
+@@ -112,24 +126,37 @@ const RegisterPage = () => {
+           label="Email"
+           name="email"
+           type="email"
+-          autoComplete="email"
++          autoComplete={HOSTED_DEMO ? "off" : "email"}
++          value={HOSTED_DEMO ? demo?.email ?? "" : undefined}
++          placeholder={HOSTED_DEMO ? "Provided after signup" : undefined}
++          slotProps={{ input: { readOnly: HOSTED_DEMO }, inputLabel: { shrink: HOSTED_DEMO || undefined } }}
+         />
+         <PasswordField
+           inputRef={passwordRef}
+           label="Password"
+           name="password"
+-          autoComplete="new-password"
++          autoComplete={HOSTED_DEMO ? "off" : "new-password"}
++          value={HOSTED_DEMO ? demo?.password ?? "" : undefined}
++          disabled={HOSTED_DEMO}
+         />
++        {demo && (
++          <Box role="status" sx={{ overflowWrap: "anywhere" }}>
++            <Typography variant="body2">Save these test details to log in again. Nothing is emailed.</Typography>
++            <Typography variant="body2">Test email: <strong data-testid="demo-email">{demo.email}</strong></Typography>
++            <Typography variant="body2">Test password: <strong data-testid="demo-password">{demo.password}</strong></Typography>
++          </Box>
++        )}
+         <AuthAlert severity="error" message={error} />
+         <ShimmerButton
+-          type="submit"
++          type={demo ? "button" : "submit"}
++          onClick={demo ? () => navigate("/") : undefined}
+           size="large"
+           fullWidth
+-          disabled={loading || success}
++          disabled={loading || (success && !demo)}
+           aria-busy={loading}
+           startIcon={loading ? <CircularProgress size={18} color="inherit" thickness={5} /> : undefined}
+         >
+-          {success ? "Account created!" : loading ? "Creating account…" : "Create account"}
++          {demo ? "Start shopping" : success ? "Account created!" : loading ? "Creating account…" : "Create account"}
+         </ShimmerButton>
+         <Typography
+           variant="body2"
