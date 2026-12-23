@@ -28,6 +28,25 @@ export const getTheme = (mode: PaletteMode) =>
     },
     shape: { borderRadius: 12 },
     components: {
+      // ستايلات عامة للصفحة كلها
+      MuiCssBaseline: {
+        styleOverrides: {
+          // clip يمنع السكرول الأفقي بدون ما يخرب position: sticky
+          body: {
+            overflowX: "clip",
+            // تبديل ناعم بين الفاتح والداكن (لو المتصفح ما يدعم View Transitions)
+            transition: "background-color 300ms ease, color 300ms ease",
+          },
+          "::selection": {
+            background: "rgba(124, 58, 237, 0.25)",
+          },
+          // نلغي الـ fade الافتراضي لـ View Transitions، لأن عندنا دائرة تكبر من زر الوضع
+          "::view-transition-old(root), ::view-transition-new(root)": {
+            animation: "none",
+            mixBlendMode: "normal",
+          },
+        },
+      },
       MuiButton: {
         defaultProps: { disableElevation: true },
         styleOverrides: {

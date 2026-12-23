@@ -1,0 +1,95 @@
+import Box from "@mui/material/Box";
+import Bolt from "@mui/icons-material/Bolt";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, type ReactNode } from "react";
+import { Routes, useLocation } from "react-router-dom";
+import { brandGradient } from "../../motion/tokens";
+import { curtainVariants, pageVariants } from "../../motion/variants";
+import { useMotionPrefs } from "../../motion/useMotionPrefs";
+
+// يلف كل الصفحات: لما يتغير الرابط، الصفحة القديمة تطلع (مع ستارة ملونة)
+// وبعدها الجديدة تدخل. الـ Navbar والـ Footer برا هذا المكوّن فما يتحركون
+const PageTransition = ({ children }: { children: ReactNode }) => {
+  const location = useLocation();
+  const { reduce } = useMotionPrefs();
+
+  // نوقف رجوع المتصفح التلقائي للسكرول، لأنه يصير أثناء خروج الصفحة ويخربها
+  useEffect(() => {
+    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  }, []);
+
+  return (
+    <AnimatePresence
+      mode="wait"
+      // أول فتح للموقع ما نشغل الانتقال، عشان الصفحة تطلع فوراً
+      initial={false}
+      // نطلع لفوق بعد ما الصفحة القديمة تختفي وقبل ما الجديدة تدخل
+      onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
+    >
+      {/* هذا الغلاف بدون transform، عشان الستارة (fixed) تكون على الشاشة كلها */}
+      <motion.div
+        key={location.pathname}
+        initial="initial"
+        animate="enter"
+        exit="exit"
+        variants={{ initial: {}, enter: {}, exit: {} }}
+      >
+        {!reduce && (
+          <>
+            <Curtain layer={0} />
+            <Curtain layer={1} />
+          </>
+        )}
+        {/* الصفحة نفسها: تتلاشى وتنزلق وتصغر شوي */}
+        <motion.main variants={pageVariants(reduce)}>
+          {/* نعطي Routes الرابط "المجمّد"، عشان الصفحة الطالعة تبقى نفسها لين تختفي */}
+          <Routes location={location}>{children}</Routes>
+        </motion.main>
+      </motion.div>
+    </AnimatePresence>
+  );
+};
+
+// طبقة الستارة: ما تمسك الضغطات أبداً (pointerEvents: none)
+const Curtain = ({ layer }: { layer: 0 | 1 }) => (
+  <motion.div
+    aria-hidden
+    variants={curtainVariants(layer)}
+    style={{
+      position: "fixed",
+      inset: 0,
+      zIndex: 1250, // فوق الـ Navbar، تحت النوافذ والقوائم
+      pointerEvents: "none",
+      display: "grid",
+      placeItems: "center",
+      willChange: "transform",
+    }}
+  >
+    <Box
+      sx={{
+        position: "absolute",
+        inset: 0,
+        background: layer === 1 ? brandGradient : "#1e1b4b",
+      }}
+    />
+    {layer === 1 && (
+      <Box
+        sx={{
+          position: "relative",
+          width: 64,
+          height: 64,
+          borderRadius: 4,
+          display: "grid",
+          placeItems: "center",
+          color: "#fff",
+          bgcolor: "rgba(255,255,255,0.15)",
+          border: "1px solid rgba(255,255,255,0.3)",
+        }}
+      >
+        <Bolt sx={{ fontSize: 36 }} />
+      </Box>
+    )}
+  </motion.div>
+);
+
+export default PageTransition;

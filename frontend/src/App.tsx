@@ -1,4 +1,6 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import PageTransition from "./components/motion/PageTransition";
 import HomePage from "./pages/HomePage";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
@@ -23,9 +25,12 @@ function App() {
   return (
     <AuthProvider>
       <CartProvider>
+        {/* reducedMotion="user": لو الجهاز طالب حركة أقل، framer يلغي الحركة ويخلي الـ fade بس */}
+        <MotionConfig reducedMotion="user">
         <BrowserRouter>
           <Navbar />
-          <Routes>
+          {/* انتقال متحرك بين الصفحات، والـ Navbar والـ Footer ثابتين */}
+          <PageTransition>
             {/* هنا اهم شي: لازم تسوي راوت للصفحة اللي سويتها عشان تقدر تشوفها */}
             <Route path="/" element={<HomePage />} />
             {/* صفحة المنتج، و :id يتغير حسب المنتج */}
@@ -50,9 +55,10 @@ function App() {
             </Route>
             {/* أي رابط غلط يوديه لصفحة 404 */}
             <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          </PageTransition>
           <Footer />
         </BrowserRouter>
+        </MotionConfig>
       </CartProvider>
     </AuthProvider>
   );
