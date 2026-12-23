@@ -67,7 +67,16 @@ export const getTheme = (mode: PaletteMode) =>
         defaultProps: { variant: "outlined", fullWidth: true },
       },
       MuiOutlinedInput: {
-        styleOverrides: { root: { borderRadius: 12 } },
+        styleOverrides: {
+          // هالة ملونة ناعمة حول الحقل لما تكتب فيه
+          root: {
+            borderRadius: 12,
+            transition: "box-shadow 250ms ease",
+            "&.Mui-focused": {
+              boxShadow: "0 0 0 4px rgba(37, 99, 235, 0.15)",
+            },
+          },
+        },
       },
     },
   });

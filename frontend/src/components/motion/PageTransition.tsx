@@ -4,7 +4,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, type ReactNode } from "react";
 import { Routes, useLocation } from "react-router-dom";
 import { brandGradient } from "../../motion/tokens";
-import { curtainVariants, pageVariants } from "../../motion/variants";
+import {
+  curtainVariants,
+  pageVariants,
+  type TransitionKind,
+} from "../../motion/variants";
 import { useMotionPrefs } from "../../motion/useMotionPrefs";
 
 // يلف كل الصفحات: لما يتغير الرابط، الصفحة القديمة تطلع (مع ستارة ملونة)
@@ -12,6 +16,11 @@ import { useMotionPrefs } from "../../motion/useMotionPrefs";
 const PageTransition = ({ children }: { children: ReactNode }) => {
   const location = useLocation();
   const { reduce } = useMotionPrefs();
+  // لو جاي من كرت منتج نستخدم انتقال "shared" (بدون ستارة)
+  const kind: TransitionKind =
+    (location.state as { transition?: string } | null)?.transition === "shared"
+      ? "shared"
+      : "curtain";
 
   // نوقف رجوع المتصفح التلقائي للسكرول، لأنه يصير أثناء خروج الصفحة ويخربها
   useEffect(() => {
@@ -23,6 +32,8 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
       mode="wait"
       // أول فتح للموقع ما نشغل الانتقال، عشان الصفحة تطلع فوراً
       initial={false}
+      // custom يوصل نوع الانتقال الجديد حتى للصفحة الطالعة
+      custom={kind}
       // نطلع لفوق بعد ما الصفحة القديمة تختفي وقبل ما الجديدة تدخل
       onExitComplete={() => window.scrollTo({ top: 0, behavior: "instant" })}
     >
@@ -36,12 +47,12 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
       >
         {!reduce && (
           <>
-            <Curtain layer={0} />
-            <Curtain layer={1} />
+            <Curtain layer={0} kind={kind} />
+            <Curtain layer={1} kind={kind} />
           </>
         )}
         {/* الصفحة نفسها: تتلاشى وتنزلق وتصغر شوي */}
-        <motion.main variants={pageVariants(reduce)}>
+        <motion.main variants={pageVariants(reduce)} custom={kind}>
           {/* نعطي Routes الرابط "المجمّد"، عشان الصفحة الطالعة تبقى نفسها لين تختفي */}
           <Routes location={location}>{children}</Routes>
         </motion.main>
@@ -51,9 +62,10 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
 };
 
 // طبقة الستارة: ما تمسك الضغطات أبداً (pointerEvents: none)
-const Curtain = ({ layer }: { layer: 0 | 1 }) => (
+const Curtain = ({ layer, kind }: { layer: 0 | 1; kind: TransitionKind }) => (
   <motion.div
     aria-hidden
+    custom={kind}
     variants={curtainVariants(layer)}
     style={{
       position: "fixed",

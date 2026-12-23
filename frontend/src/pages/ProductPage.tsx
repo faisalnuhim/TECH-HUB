@@ -13,7 +13,9 @@ import Remove from "@mui/icons-material/Remove";
 import DeleteOutline from "@mui/icons-material/DeleteOutlined";
 import AddShoppingCart from "@mui/icons-material/AddShoppingCart";
 import ArrowBack from "@mui/icons-material/ArrowBack";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { playSharedImageEntry } from "../motion/sharedImage";
+import { useMotionPrefs } from "../motion/useMotionPrefs";
 import { useNavigate, useParams } from "react-router-dom";
 import AnimatedPage from "../components/AnimatedPage";
 import ShimmerButton from "../components/ui/ShimmerButton";
@@ -52,6 +54,18 @@ const ProductPage = () => {
     };
     fetchProduct();
   }, [id]);
+
+  // أول ما تطلع صورة المنتج: تكبر من مكان صورة الكرت اللي انضغط
+  const mainImageRef = useRef<HTMLImageElement>(null);
+  const { reduce } = useMotionPrefs();
+  const productId = product?._id;
+  useLayoutEffect(() => {
+    if (productId && mainImageRef.current) {
+      playSharedImageEntry(productId, mainImageRef.current, reduce);
+    }
+    // نشغلها مرة وحدة لكل منتج
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productId]);
 
   // إذا مو مسجل دخول نوديه لصفحة الدخول، وإذا مسجل نضيف للسلة
   const handleAddToCart = () => {
@@ -121,10 +135,14 @@ const ProductPage = () => {
           {/* الصورة */}
           <Grid size={{ xs: 12, md: 6 }}>
             <Box
+              ref={mainImageRef}
               component="img"
               src={gallery[selected]}
               alt={product.title}
               sx={{
+                position: "relative",
+                zIndex: 2, // فوق باقي المحتوى وهي تكبر
+                display: "block",
                 width: "100%",
                 aspectRatio: "4 / 3",
                 objectFit: "cover",

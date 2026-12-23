@@ -1,9 +1,11 @@
 import Box, { type BoxProps } from "@mui/material/Box";
 import { alpha, useTheme } from "@mui/material/styles";
-import { useRef, useState, type MouseEvent } from "react";
+import { motion, useMotionTemplate, useMotionValue } from "framer-motion";
+import { useRef, type MouseEvent } from "react";
 
 // مستوحى من "Spotlight Card" في 21st.dev:
 // دائرة ضوء ناعمة تلحق الماوس داخل الكرت
+// مكان الماوس محفوظ في motion values، فما يعيد رسم React مع كل حركة
 interface Props extends BoxProps {
   spotlightColor?: string;
 }
@@ -11,24 +13,23 @@ interface Props extends BoxProps {
 const SpotlightCard = ({ children, spotlightColor, sx, ...rest }: Props) => {
   const theme = useTheme();
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ x: 0, y: 0 });
-  const [hovered, setHovered] = useState(false);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
 
-  const color =
-    spotlightColor ?? alpha(theme.palette.secondary.main, 0.18);
+  const color = spotlightColor ?? alpha(theme.palette.secondary.main, 0.18);
+  const background = useMotionTemplate`radial-gradient(500px circle at ${x}px ${y}px, ${color}, transparent 40%)`;
 
   const handleMove = (e: MouseEvent<HTMLDivElement>) => {
     const rect = ref.current?.getBoundingClientRect();
     if (!rect) return;
-    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    x.set(e.clientX - rect.left);
+    y.set(e.clientY - rect.top);
   };
 
   return (
     <Box
       ref={ref}
       onMouseMove={handleMove}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       sx={{
         position: "relative",
         overflow: "hidden",
@@ -41,20 +42,22 @@ const SpotlightCard = ({ children, spotlightColor, sx, ...rest }: Props) => {
           borderColor: alpha(theme.palette.secondary.main, 0.4),
           boxShadow: `0 12px 40px -12px ${alpha(theme.palette.secondary.main, 0.25)}`,
         },
+        // الضوء يظهر بس مع المرور
+        "& > .spotlight": { opacity: 0, transition: "opacity 300ms ease" },
+        "&:hover > .spotlight": { opacity: 1 },
         ...sx,
       }}
       {...rest}
     >
       {/* طبقة الضوء */}
-      <Box
+      <motion.div
         aria-hidden
-        sx={{
+        className="spotlight"
+        style={{
           pointerEvents: "none",
           position: "absolute",
           inset: 0,
-          opacity: hovered ? 1 : 0,
-          transition: "opacity 300ms ease",
-          background: `radial-gradient(500px circle at ${pos.x}px ${pos.y}px, ${color}, transparent 40%)`,
+          background,
           zIndex: 0,
         }}
       />

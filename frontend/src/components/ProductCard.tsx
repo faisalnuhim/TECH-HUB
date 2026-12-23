@@ -2,9 +2,14 @@ import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
 import AddShoppingCart from "@mui/icons-material/AddShoppingCart";
+import Check from "@mui/icons-material/Check";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 import { useCart } from "../context/Cart/CartContext";
 import { useAuth } from "../context/Auth/AutchContext";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { duration } from "../motion/tokens";
+import { rememberSharedImage, SHARED_TRANSITION } from "../motion/sharedImage";
 import SpotlightCard from "./ui/SpotlightCard";
 
 interface Props {
@@ -18,6 +23,15 @@ export default function ProductCard({ _id, title, image, price }: Props) {
   const { addItemToCart } = useCart();
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const imgRef = useRef<HTMLImageElement>(null);
+  // بعد الضغط على Add نعرض علامة صح لثانية
+  const [added, setAdded] = useState(false);
+
+  useEffect(() => {
+    if (!added) return;
+    const t = setTimeout(() => setAdded(false), 1200);
+    return () => clearTimeout(t);
+  }, [added]);
 
   // إذا مسجل دخول نضيف للسلة، وإذا لا نوديه لصفحة الدخول
   const handleAddToCart = () => {
@@ -26,7 +40,11 @@ export default function ProductCard({ _id, title, image, price }: Props) {
       return;
     }
     addItemToCart(_id);
+    setAdded(true);
   };
+
+  // قبل ما نروح لصفحة المنتج نحفظ مكان الصورة، عشان تكبر من هنا لهناك
+  const rememberImage = () => rememberSharedImage(_id, imgRef.current);
 
   return (
     <SpotlightCard
@@ -41,6 +59,9 @@ export default function ProductCard({ _id, title, image, price }: Props) {
       <Box
         component={RouterLink}
         to={`/product/${_id}`}
+        state={SHARED_TRANSITION}
+        onClick={rememberImage}
+        aria-label={title}
         sx={{
           display: "block",
           m: 1.5,
@@ -49,9 +70,15 @@ export default function ProductCard({ _id, title, image, price }: Props) {
           overflow: "hidden",
           bgcolor: "action.hover",
           aspectRatio: "4 / 3",
+          "&:focus-visible": {
+            outline: "2px solid",
+            outlineColor: "secondary.main",
+            outlineOffset: 2,
+          },
         }}
       >
         <Box
+          ref={imgRef}
           className="product-img"
           component="img"
           src={image}
@@ -77,7 +104,18 @@ export default function ProductCard({ _id, title, image, price }: Props) {
           <Box
             component={RouterLink}
             to={`/product/${_id}`}
-            sx={{ color: "inherit", textDecoration: "none" }}
+            state={SHARED_TRANSITION}
+            onClick={rememberImage}
+            sx={{
+              color: "inherit",
+              textDecoration: "none",
+              backgroundImage: "linear-gradient(currentColor, currentColor)",
+              backgroundSize: "0% 1px",
+              backgroundPosition: "0 100%",
+              backgroundRepeat: "no-repeat",
+              transition: "background-size 300ms ease",
+              "&:hover, &:focus-visible": { backgroundSize: "100% 1px" },
+            }}
           >
             {title}
           </Box>
@@ -105,10 +143,39 @@ export default function ProductCard({ _id, title, image, price }: Props) {
           <Button
             variant="contained"
             size="small"
-            startIcon={<AddShoppingCart />}
             onClick={handleAddToCart}
+            aria-label={`Add ${title} to cart`}
+            startIcon={
+              // الأيقونة تتبدل لعلامة صح بعد الإضافة
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key={added ? "added" : "add"}
+                  initial={{ scale: 0.3, rotate: -45, opacity: 0 }}
+                  animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                  exit={{ scale: 0.3, rotate: 45, opacity: 0 }}
+                  transition={{ duration: duration.fast }}
+                  style={{ display: "flex" }}
+                >
+                  {added ? (
+                    <Check fontSize="small" />
+                  ) : (
+                    <AddShoppingCart fontSize="small" />
+                  )}
+                </motion.span>
+              </AnimatePresence>
+            }
+            sx={{
+              minWidth: 84,
+              transition: "transform 150ms ease, background-color 250ms ease",
+              "&:active": { transform: "scale(0.94)" },
+              ...(added && {
+                bgcolor: "success.main",
+                color: "#fff",
+                "&:hover": { bgcolor: "success.dark" },
+              }),
+            }}
           >
-            Add
+            {added ? "Added" : "Add"}
           </Button>
         </Box>
       </Box>

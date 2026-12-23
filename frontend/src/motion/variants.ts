@@ -19,6 +19,11 @@ export const staggerContainer = (gap: number = stagger.base, delay = 0): Variant
 });
 
 // ===== انتقال الصفحات =====
+// نوعين:
+// "curtain" = الستارة الملونة (الافتراضي)
+// "shared"  = من كرت المنتج لصفحته: بدون ستارة، عشان تبان الصورة وهي تكبر
+export type TransitionKind = "curtain" | "shared";
+
 // الصفحة: تختفي وتطلع لفوق شوي، والجديدة تدخل من تحت وتكبر شوي
 export const pageVariants = (reduce: boolean): Variants =>
   reduce
@@ -28,41 +33,58 @@ export const pageVariants = (reduce: boolean): Variants =>
         exit: { opacity: 0, transition: { duration: duration.fast } },
       }
     : {
-        initial: { opacity: 0, y: 28, scale: 0.985 },
-        enter: {
+        initial: (kind: TransitionKind) =>
+          kind === "shared"
+            ? { opacity: 0 }
+            : { opacity: 0, y: 28, scale: 0.985 },
+        enter: (kind: TransitionKind) => ({
           opacity: 1,
           y: 0,
           scale: 1,
-          transition: { duration: 0.38, ease: ease.out, delay: 0.06 },
-        },
-        exit: {
-          opacity: 0,
-          y: -18,
-          scale: 0.985,
-          transition: { duration: duration.page, ease: ease.in },
-        },
+          transition:
+            kind === "shared"
+              ? { duration: 0.25, ease: ease.out }
+              : { duration: 0.38, ease: ease.out, delay: 0.06 },
+        }),
+        exit: (kind: TransitionKind) =>
+          kind === "shared"
+            ? { opacity: 0, transition: { duration: 0.18, ease: ease.in } }
+            : {
+                opacity: 0,
+                y: -18,
+                scale: 0.985,
+                transition: { duration: duration.page, ease: ease.in },
+              },
       };
 
 // الستارة الملونة: تطلع من تحت وتغطي الشاشة، وبعدين تكمل لفوق وتختفي
 // فيه طبقتين: layer 0 = الخلفية، layer 1 = الأمامية (التدرج)
 // الخروج: الخلفية تطلع أول وبعدها الأمامية. الدخول: العكس
 const LAYER_GAP = 0.06;
+const HIDDEN = { y: "-100%", transition: { duration: 0 } };
 export const curtainVariants = (layer: 0 | 1): Variants => ({
-  initial: { y: "0%" },
-  enter: {
-    y: ["0%", "-100%"],
-    transition: {
-      duration: duration.curtain,
-      ease: ease.inOut,
-      delay: (1 - layer) * LAYER_GAP,
-    },
-  },
-  exit: {
-    y: ["100%", "0%"],
-    transition: {
-      duration: duration.curtain,
-      ease: ease.inOut,
-      delay: layer * LAYER_GAP,
-    },
-  },
+  initial: (kind: TransitionKind) =>
+    kind === "shared" ? HIDDEN : { y: "0%" },
+  enter: (kind: TransitionKind) =>
+    kind === "shared"
+      ? HIDDEN
+      : {
+          y: ["0%", "-100%"],
+          transition: {
+            duration: duration.curtain,
+            ease: ease.inOut,
+            delay: (1 - layer) * LAYER_GAP,
+          },
+        },
+  exit: (kind: TransitionKind) =>
+    kind === "shared"
+      ? HIDDEN
+      : {
+          y: ["100%", "0%"],
+          transition: {
+            duration: duration.curtain,
+            ease: ease.inOut,
+            delay: layer * LAYER_GAP,
+          },
+        },
 });
