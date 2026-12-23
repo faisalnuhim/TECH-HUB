@@ -30,23 +30,27 @@ const SpotlightCard = ({ children, spotlightColor, sx, ...rest }: Props) => {
     <Box
       ref={ref}
       onMouseMove={handleMove}
-      sx={{
-        position: "relative",
-        overflow: "hidden",
-        borderRadius: 4,
-        border: 1,
-        borderColor: "divider",
-        bgcolor: "background.paper",
-        transition: "border-color 250ms ease, box-shadow 250ms ease",
-        "&:hover": {
-          borderColor: alpha(theme.palette.secondary.main, 0.4),
-          boxShadow: `0 12px 40px -12px ${alpha(theme.palette.secondary.main, 0.25)}`,
+      // sx ممكن يكون object أو دالة (theme) أو array، فندمجه بطريقة MUI (array)
+      // بدل ...sx اللي كان يضيّع sx لو كان دالة
+      sx={[
+        {
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: 4,
+          border: 1,
+          borderColor: "divider",
+          bgcolor: "background.paper",
+          transition: "border-color 250ms ease, box-shadow 250ms ease",
+          "&:hover": {
+            borderColor: alpha(theme.palette.secondary.main, 0.4),
+            boxShadow: `0 12px 40px -12px ${alpha(theme.palette.secondary.main, 0.25)}`,
+          },
+          // الضوء يظهر بس مع المرور
+          "& > .spotlight": { opacity: 0, transition: "opacity 300ms ease" },
+          "&:hover > .spotlight": { opacity: 1 },
         },
-        // الضوء يظهر بس مع المرور
-        "& > .spotlight": { opacity: 0, transition: "opacity 300ms ease" },
-        "&:hover > .spotlight": { opacity: 1 },
-        ...sx,
-      }}
+        ...(Array.isArray(sx) ? sx : [sx]),
+      ]}
       {...rest}
     >
       {/* طبقة الضوء */}

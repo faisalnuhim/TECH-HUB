@@ -106,14 +106,15 @@ const AuthShell = ({ icon, title, subtitle, children, error, success }: Props) =
           initial={{ opacity: 0, y: 24, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: duration.slow, ease: ease.out }}
-          style={{ position: "relative", width: "100%" }}
+          // الكرت ضيق وفي النص: عرضه 100% بس ما يزيد عن 440
+          // (الخلفية برا هذا الغلاف فتبقى على عرض الشاشة كله)
+          style={{ position: "relative", width: "100%", maxWidth: 440, minWidth: 0 }}
         >
           <div ref={cardScope}>
             <SpotlightCard
               sx={(t) => ({
                 position: "relative",
-                width: { xs: "100%", sm: 420 },
-                maxWidth: "100%",
+                width: "100%",
                 p: { xs: 3, sm: 4 },
                 backdropFilter: "blur(12px)",
                 bgcolor: alpha(t.palette.background.paper, 0.85),
